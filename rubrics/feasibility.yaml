@@ -8,18 +8,18 @@ anchors:
   3: A scoped prototype fits the profile, but schedule or skill margin is limited.
   4: The work fits the team's skills and available hours with a reasonable schedule margin.
   5: A tested small scope fits available skills, compute, and hours with substantial contingency.
-features: []
+features: [estimated_build_hours, available_hours, hours_margin, skill_overlap]
 output_schema: score, confidence, evidence_ids, reason
 examples:
   - input: The team lacks required skills and has no time or compute for the core workload.
-    expected: {score: 0, evidence_ids: [card_8f21#c2]}
+    expected: {score: 0, evidence_ids: ["card_feas0#c0"]}
   - input: Estimated effort is far above available hours and no scope reduction is identified.
-    expected: {score: 1, evidence_ids: [card_8f21#c2]}
+    expected: {score: 1, evidence_ids: ["card_feas1#c0"]}
   - input: The hours nearly fit, but key skill and infrastructure dependencies are unresolved.
-    expected: {score: 2, evidence_ids: [card_8f21#c2]}
+    expected: {score: 2, evidence_ids: ["card_feas2#c0"]}
   - input: A basic prototype fits the student's skills and hours with little buffer.
-    expected: {score: 3, evidence_ids: [card_8f21#c2]}
+    expected: {score: 3, evidence_ids: ["card_feas3#c0"]}
   - input: A credible estimate fits available skills and hours with a modest contingency.
-    expected: {score: 4, evidence_ids: [card_8f21#c2]}
+    expected: {score: 4, evidence_ids: ["card_feas4#c0"]}
   - input: A tested milestone plan fits the profile and leaves substantial time and compute margin.
-    expected: {score: 5, evidence_ids: [card_8f21#c2]}
+    expected: {score: 5, evidence_ids: ["card_feas5#c0"]}

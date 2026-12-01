@@ -20,12 +20,12 @@ from idea_schemas.api.internal import Health, Ready
 
 from .engine import decide, whatif
 
-DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / "config" / "verdict.yaml"
+DEFAULT_CONFIG = Path("/config/verdict.yaml")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    config_path = os.environ.get("VERDICT_CONFIG_PATH", str(DEFAULT_CONFIG.resolve()))
+    config_path = os.environ.get("VERDICT_CONFIG_PATH", str(DEFAULT_CONFIG))
     try:
         app.state.verdict_config = load_verdict_config(config_path)
         app.state.config_error = None

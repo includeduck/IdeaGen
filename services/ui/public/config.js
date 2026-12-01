@@ -1,3 +1,3 @@
 window.__CONFIG__ = {
-  apiBaseUrl: '',
+  apiBaseUrl: '/api',
 }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -17,7 +18,8 @@ from idea_schemas.api.internal import FetchBlockReason, FetchRequest, FetchRespo
 
 from .sanitize import sanitize_fetched_text
 
-USER_AGENT = "IdeaGenBot/0.1"
+DEFAULT_USER_AGENT = "IdeaGen/1.0 (research evidence scout)"
+MAX_RETRY_AFTER_SLEEP_S = 10.0
 MAX_ROBOTS_BYTES = 512_000
 RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
 
@@ -64,17 +66,24 @@ class FetchService:
         max_retries: int = 2,
         backoff_base_s: float = 0.5,
     ) -> None:
+        self._user_agent = os.getenv("SCOUT_USER_AGENT", DEFAULT_USER_AGENT)
         self._client = httpx.AsyncClient(
             transport=transport,
             timeout=timeout_s,
             follow_redirects=False,
-            headers={"User-Agent": USER_AGENT, "Accept": "application/json, text/html;q=0.9"},
+            headers={
+                "User-Agent": self._user_agent,
+                "Accept": "application/json, text/html;q=0.9",
+            },
         )
+        self._github_token = os.getenv("GITHUB_TOKEN")
         self._sleep = sleep
         self._clock = clock
-        self._intervals = minimum_intervals or {
-            source: policy.minimum_interval_s for source, policy in SOURCE_POLICIES.items()
-        }
+        self._intervals = (
+            minimum_intervals
+            if minimum_intervals is not None
+            else {source: policy.minimum_interval_s for source, policy in SOURCE_POLICIES.items()}
+        )
         self._cache_ttl_s = cache_ttl_s
         self._robots_ttl_s = robots_ttl_s
         self._max_retries = max_retries
@@ -120,9 +129,8 @@ class FetchService:
         if cached:
             self._cache.pop(cache_key, None)
 
-        robots_ok, robots_error = await self._can_fetch(
-            host, str(request.url), policy.minimum_interval_s
-        )
+        interval = self._intervals.get(request.source, policy.minimum_interval_s)
+        robots_ok, robots_error = await self._can_fetch(host, str(request.url), interval)
         if not robots_ok:
             return self._failure(
                 request,
@@ -133,7 +141,7 @@ class FetchService:
         response, blocked, retry_after = await self._request_with_backoff(
             str(request.url),
             host,
-            policy.minimum_interval_s,
+            interval,
             request.max_bytes,
         )
         if response is None:
@@ -192,7 +200,9 @@ class FetchService:
             robots_url = f"https://{host}/robots.txt"
             try:
                 await self._throttle(host, interval)
-                response = await self._client.get(robots_url)
+                response = await self._client.get(
+                    robots_url, headers=self._request_headers(robots_url)
+                )
             except httpx.TimeoutException:
                 return False, FetchBlockReason.TIMEOUT
             except httpx.HTTPError:
@@ -212,7 +222,7 @@ class FetchService:
             self._robots[host] = (self._clock() + self._robots_ttl_s, parser, error)
         if error is not None:
             return False, error
-        return parser is None or parser.can_fetch(USER_AGENT, url), None
+        return parser is None or parser.can_fetch(self._user_agent, url), None
 
     async def _throttle(self, host: str, interval: float) -> None:
         lock = self._host_locks.setdefault(host, asyncio.Lock())
@@ -230,7 +240,9 @@ class FetchService:
         for attempt in range(self._max_retries + 1):
             try:
                 await self._throttle(host, interval)
-                async with self._client.stream("GET", url) as response:
+                async with self._client.stream(
+                    "GET", url, headers=self._request_headers(url)
+                ) as response:
                     chunks: list[bytes] = []
                     total = 0
                     async for chunk in response.aiter_bytes():
@@ -241,8 +253,10 @@ class FetchService:
                     response._content = b"".join(chunks)
                 if response.status_code in RETRYABLE_STATUSES:
                     retry_after = self._retry_after(response, attempt)
+                    if response.status_code == 429 and retry_after > MAX_RETRY_AFTER_SLEEP_S:
+                        return response, FetchBlockReason.RATE_LIMITED, retry_after
                     if attempt < self._max_retries:
-                        await self._sleep(retry_after)
+                        await self._sleep(min(retry_after, MAX_RETRY_AFTER_SLEEP_S))
                         continue
                     return (
                         response,
@@ -261,6 +275,12 @@ class FetchService:
                     return None, FetchBlockReason.UPSTREAM_ERROR, None
                 await self._sleep(self._backoff_base_s * (2**attempt))
         return None, FetchBlockReason.UPSTREAM_ERROR, None
+
+    def _request_headers(self, url: str) -> dict[str, str]:
+        headers: dict[str, str] = {}
+        if urlsplit(url).hostname == "api.github.com" and self._github_token:
+            headers["Authorization"] = f"Bearer {self._github_token}"
+        return headers
 
     def _retry_after(self, response: httpx.Response, attempt: int) -> float:
         header = response.headers.get("retry-after")

@@ -8,18 +8,18 @@ anchors:
   3: A few credible competitors exist, while evidence shows at least one reachable opening.
   4: Few direct competitors serve the target segment, and current alternatives are limited.
   5: No credible direct competitor is evidenced for the same core job and target users.
-features: []
+features: [n_competitors, n_funded_competitors, niche_saturation]
 output_schema: score, confidence, evidence_ids, reason
 examples:
   - input: Evidence lists several mature products with the same users and core workflow.
-    expected: {score: 0, evidence_ids: [card_8f21#c2]}
+    expected: {score: 0, evidence_ids: ["card_comp0#c0"]}
   - input: Many well-funded competitors cover nearly all stated needs.
-    expected: {score: 1, evidence_ids: [card_8f21#c2]}
+    expected: {score: 1, evidence_ids: ["card_comp1#c0"]}
   - input: Several direct products exist and the gap is small or unverified.
-    expected: {score: 2, evidence_ids: [card_8f21#c2]}
+    expected: {score: 2, evidence_ids: ["card_comp2#c0"]}
   - input: A few direct products exist, but sources identify an underserved user group.
-    expected: {score: 3, evidence_ids: [card_8f21#c2]}
+    expected: {score: 3, evidence_ids: ["card_comp3#c0"]}
   - input: Only weak alternatives appear for the specified segment.
-    expected: {score: 4, evidence_ids: [card_8f21#c2]}
+    expected: {score: 4, evidence_ids: ["card_comp4#c0"]}
   - input: A broad search finds no credible same-job competitor for the target users.
-    expected: {score: 5, evidence_ids: [card_8f21#c2]}
+    expected: {score: 5, evidence_ids: ["card_comp5#c0"]}

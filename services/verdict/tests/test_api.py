@@ -49,3 +49,9 @@ def test_bad_config_marks_service_not_ready_and_refuses_decision(monkeypatch) ->
         assert client.get("/ready").status_code == 503
         response = client.post("/verdict", json=VERDICT_REQUEST.model_dump(mode="json"))
     assert response.status_code == 503
+
+
+def test_container_default_config_path_is_safe_when_configmap_is_missing(monkeypatch) -> None:
+    monkeypatch.delenv("VERDICT_CONFIG_PATH", raising=False)
+    with TestClient(app) as client:
+        assert client.get("/ready").status_code == 503

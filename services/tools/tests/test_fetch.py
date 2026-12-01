@@ -14,9 +14,9 @@ from services.tools.src.fetch import FetchService
 def call(handler, request: FetchRequest, **options):
     async def run():
         options.setdefault("sleep", asyncio.sleep)
+        options.setdefault("minimum_intervals", {source: 0 for source in Source})
         service = FetchService(
             transport=httpx.MockTransport(handler),
-            minimum_intervals={source: 0 for source in Source},
             **options,
         )
         try:
@@ -66,7 +66,7 @@ def test_robots_gate_and_response_cache() -> None:
         calls.append(str(request.url))
         if request.url.path == "/robots.txt":
             return allow_robots(str(request.url))
-        assert request.headers["user-agent"] == "IdeaGenBot/0.1"
+        assert request.headers["user-agent"] == "IdeaGen/1.0 (research evidence scout)"
         return httpx.Response(
             200, json={"name": "repo"}, headers={"content-type": "application/json"}
         )
@@ -152,6 +152,47 @@ def test_retries_429_using_retry_after_and_returns_contract_error() -> None:
     )
     assert result.ok is True
     assert 0.0 in sleeps
+
+
+def test_long_retry_after_is_reported_without_unbounded_sleep() -> None:
+    sleeps: list[float] = []
+
+    async def sleep(delay: float) -> None:
+        sleeps.append(delay)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return allow_robots(str(request.url))
+        return httpx.Response(429, headers={"Retry-After": "3600"})
+
+    result = call(
+        handler,
+        FetchRequest(url="https://api.github.com/repos/example/repo", source=Source.GITHUB),
+        sleep=sleep,
+    )
+    assert result.blocked == FetchBlockReason.RATE_LIMITED
+    assert result.retry_after_s == 3600
+    assert sleeps == []
+
+
+def test_github_token_and_scout_user_agent_are_applied(monkeypatch) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "fixture-token")
+    monkeypatch.setenv("SCOUT_USER_AGENT", "IdeaGenTest/1.0 (test scout)")
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path == "/robots.txt":
+            return allow_robots(str(request.url))
+        return httpx.Response(200, json={"name": "repo"})
+
+    result = call(
+        handler,
+        FetchRequest(url="https://api.github.com/repos/example/repo", source=Source.GITHUB),
+    )
+    assert result.ok
+    assert all(request.headers["user-agent"] == "IdeaGenTest/1.0 (test scout)" for request in seen)
+    assert all(request.headers["authorization"] == "Bearer fixture-token" for request in seen)
 
 
 def test_exhausted_server_errors_return_upstream_error_and_retry_hint() -> None:

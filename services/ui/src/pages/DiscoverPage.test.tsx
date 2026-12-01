@@ -1,14 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RunEvent } from '../api/types'
+import { logout } from '../api/client'
 import { DiscoverPage } from './DiscoverPage'
 
 class FakeEventSource {
   static last: FakeEventSource
+  static lastUrl: URL
   listeners: Record<string, (event: MessageEvent) => void> = {}
   onmessage: ((event: MessageEvent) => void) | null = null
   onerror: (() => void) | null = null
-  constructor(_url: URL) { FakeEventSource.last = this }
+  constructor(url: URL) { FakeEventSource.last = this; FakeEventSource.lastUrl = url }
   addEventListener(type: string, listener: EventListener) { this.listeners[type] = listener as (event: MessageEvent) => void }
   close() {}
 }
@@ -18,11 +20,15 @@ describe('DiscoverPage', () => {
 
   it('starts a Discover run and renders schema-shaped live progress', async () => {
     Object.defineProperty(globalThis, 'EventSource', { configurable: true, value: FakeEventSource })
-    window.__CONFIG__ = { apiBaseUrl: '' }
+    logout()
+    window.__CONFIG__ = { apiBaseUrl: '/api' }
+    window.sessionStorage.setItem('ideagen_access_token', 'fixture-token')
     render(<DiscoverPage />)
     fireEvent.change(screen.getByLabelText('What area are you curious about?'), { target: { value: 'student wellbeing' } })
     fireEvent.click(screen.getByRole('button', { name: 'Find ideas' }))
     expect(await screen.findByRole('region', { name: 'Run progress' })).toBeInTheDocument()
+    expect(FakeEventSource.lastUrl.pathname).toBe('/api/runs/run_90/events')
+    expect(FakeEventSource.lastUrl.searchParams.get('access_token')).toBe('fixture-token')
     const event: RunEvent = {
       run_id: 'run_90', seq: 1, type: 'agent_started', ts: '2026-12-01T09:00:00Z',
       agent: 'evidence', message: 'Retrieving evidence',
@@ -48,5 +54,6 @@ describe('DiscoverPage', () => {
     expect(await screen.findByRole('region', { name: 'Approval required' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Approval required' })).not.toBeInTheDocument())
+    logout()
   })
 })

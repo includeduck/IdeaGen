@@ -1,15 +1,57 @@
-import type { AnswerRequest, ApproveRequest, DiscoverRequest, ProfileUpdate, Run, RunCreated, RunEvent, StudentProfile, TokenResponse } from './types'
+import type {
+  AnswerRequest,
+  ApproveRequest,
+  DiscoverRequest,
+  ProfileUpdate,
+  Run,
+  RunCreated,
+  RunEvent,
+  StudentProfile,
+  TokenResponse,
+} from './types'
 
-function apiUrl(path: string): URL {
-  const base = window.__CONFIG__?.apiBaseUrl || window.location.origin
-  return new URL(path, base)
+let accessToken: string | null = null
+
+function storedToken(): string | null {
+  if (accessToken) return accessToken
+  try { accessToken = window.sessionStorage.getItem('ideagen_access_token') } catch { return null }
+  return accessToken
+}
+
+function saveToken(token: string): void {
+  accessToken = token
+  try { window.sessionStorage.setItem('ideagen_access_token', token) } catch { /* memory token remains available */ }
+}
+
+function clearToken(): void {
+  accessToken = null
+  try { window.sessionStorage.removeItem('ideagen_access_token') } catch { /* already unauthenticated */ }
+}
+
+export function logout(): void {
+  clearToken()
+}
+
+function apiUrl(path: string): string {
+  const base = window.__CONFIG__?.apiBaseUrl?.trim()
+  if (!base) return path
+  return `${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = storedToken()
   const response = await fetch(apiUrl(path), {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init?.headers,
+    },
   })
+  if (response.status === 401) {
+    clearToken()
+    window.dispatchEvent(new Event('ideagen:unauthorized'))
+  }
   if (!response.ok) {
     throw new Error(`Request failed (${response.status})`)
   }
@@ -17,17 +59,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function login(email: string, password: string): Promise<TokenResponse> {
-  return request('/auth/login', {
+  return request<TokenResponse>('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
-  })
+  }).then((result) => { saveToken(result.access_token); return result })
 }
 
 export function register(email: string, password: string): Promise<TokenResponse> {
-  return request('/auth/register', {
+  return request<TokenResponse>('/auth/register', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
-  })
+  }).then((result) => { saveToken(result.access_token); return result })
 }
 
 export function getProfile(): Promise<StudentProfile> {
@@ -63,7 +105,10 @@ export function subscribeToRun(
   onEvent: (event: RunEvent) => void,
   onError: () => void,
 ): () => void {
-  const source = new EventSource(apiUrl(`/runs/${encodeURIComponent(runId)}/events`))
+  const eventsUrl = new URL(apiUrl(`/runs/${encodeURIComponent(runId)}/events`), window.location.origin)
+  const token = storedToken()
+  if (token) eventsUrl.searchParams.set('access_token', token)
+  const source = new EventSource(eventsUrl)
   source.onmessage = (message) => {
     try { onEvent(JSON.parse(message.data) as RunEvent) } catch { onError() }
   }

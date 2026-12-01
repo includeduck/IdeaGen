@@ -168,3 +168,11 @@ Also test every gate pass/fail, each threshold edge (exactly 70.0 → GO, 69.99 
 ## 9. When stuck
 
 Message Wasay, or open a GitHub issue labelled `question` and keep going on something else. A blocked hour costs more than a quick question this week.
+
+## Rayyan's audit and implementation updates
+
+- **2026-12-01 — Initial audit:** Prepared `PERSON_2_IMPLEMENTATION_PLAN.md` and six daily prompts in `Prompts/`. Initial audit found no scaffold or contracts; questions were recorded without contacting Wasay directly.
+- **2026-12-01 — Day 1:** Added an internal M11 gate/weighted-score/threshold core and 17 tests on Python 3.14.7 (`python -m unittest discover -s tests/verdict -v` and `python -m compileall -q services/verdict tests/verdict` passed). This first increment predates the frozen schema and must be adapted to `idea_schemas`; it defines no wire contract.
+- **2026-12-01 — Wasay changes observed:** PR #2 (`schemas@v1`) and PR #21 (scaffold) were already merged when reviewed. PR #22 was merged into `chore/scaffold`; replacement PR #23 for M2 was reviewed and merged to `main`. Rayyan's review of #23 noted lint/offline Alembic passed; database tests were skipped locally because PostgreSQL is unavailable, while Wasay's PR reports nine tests passing against Compose Postgres.
+- **2026-12-01 — Day 2 start:** The frozen `idea-schemas` package, `config/verdict.yaml`, source/API contracts and agreed paths are now available. Continue on `feat/rayyan-day2`; implement only Person 2-owned modules. No P2 implementation PR has been pushed yet.
+

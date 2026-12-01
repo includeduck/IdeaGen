@@ -20,9 +20,28 @@ An interactive multi-agent system that helps a student pick a project: it collec
 
 ## Running the system
 
-To be written as services land. Target: a new person starts everything with a short list of commands.
+Needs Docker Desktop, `k3d` and `kubectl`. From the repo root, in Git Bash:
 
-## Local development (so far)
+```bash
+bash scripts/cluster-up.sh                         # k3d cluster + Calico + namespace (once)
+bash scripts/build_images.sh dev && bash scripts/push_images.sh dev
+bash scripts/deploy.sh                             # secrets (generated in-cluster), config, all modules
+python scripts/smoke_test.py                       # register -> profile -> validate -> verdict
+```
+
+The API is at http://localhost:8081/api (e.g. `GET /api/health`). Modules that are not built yet run
+the shared `stub` image (probes only, 501 elsewhere) so the full topology exists from Day 2.
+
+**Delivery (Jenkins):** `bash scripts/jenkins-up.sh` starts Jenkins on http://localhost:8090 (user `admin`,
+password in the git-ignored `jenkins/.env`). The `ideagen` job polls `main` every 2 minutes and runs the
+[`Jenkinsfile`](Jenkinsfile): build and tag every image by commit SHA → push → deploy → smoke test, plus
+the nightly evaluation. A failure after deploy runs `scripts/rollback.sh` (`kubectl rollout undo`).
+
+**Day 2 limits:** the four scorers are placeholders (`stub@v0`, one placeholder evidence id) until
+M6/M9/M10 land; the live event stream reports run status, not individual agent steps yet; rate limits
+are per gateway replica (in memory).
+
+## Local development
 
 ```powershell
 copy .env.example .env                      # fill in values; never commit .env

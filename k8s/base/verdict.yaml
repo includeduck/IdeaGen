@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: verdict
+  labels: { app: verdict, app.kubernetes.io/part-of: ideagen }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: { app: verdict }
+  template:
+    metadata:
+      labels: { app: verdict, app.kubernetes.io/part-of: ideagen }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      automountServiceAccountToken: false
+      containers:
+        - name: verdict
+          image: ideagen-registry:5050/verdict:dev
+          ports: [{ name: http, containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: app-config }
+          readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3, failureThreshold: 3 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 3 }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 300m, memory: 192Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: verdict-config, mountPath: /config, readOnly: true }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - { name: verdict-config, configMap: { name: verdict-config } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: verdict
+  labels: { app: verdict }
+spec:
+  selector: { app: verdict }
+  ports: [{ name: http, port: 8000, targetPort: http }]

@@ -27,34 +27,49 @@ fi
 kubectl -n $NS create configmap verdict-config --from-file=verdict.yaml=config/verdict.yaml \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 
-# Keep images already rolled out: apply would otherwise reset them to the :dev in the manifests.
-declare -A CURRENT=()
+# Decide every image tag up front and apply ONCE, so each Deployment rolls at most once.
+# (Applying the base and then `set image` rolled everything twice: :dev first, then the tag,
+# and requests in flight during the extra rollout failed.)
+#   - image built at $TAG (services/<repo>/Dockerfile exists) -> $TAG
+#   - otherwise                                               -> the tag running now
+#   - not running yet                                         -> the :dev in the manifests
+images_of() { # deployment -> "image image ..." (init containers included)
+  kubectl -n $NS get deploy "$1" -o jsonpath='{range .spec.template.spec.initContainers[*]}{.image} {end}{range .spec.template.spec.containers[*]}{.image} {end}' 2>/dev/null
+}
+declare -A BEFORE=() WANT=()
 for d in $(kubectl -n $NS get deploy -o name 2>/dev/null | cut -d/ -f2); do
-  CURRENT[$d]=$(kubectl -n $NS get deploy "$d" -o jsonpath='{range .spec.template.spec.initContainers[*]}{.name}={.image} {end}{range .spec.template.spec.containers[*]}{.name}={.image} {end}')
+  BEFORE[$d]=$(images_of "$d")
+  for image in ${BEFORE[$d]}; do
+    [[ "$image" == "$REG/"* ]] || continue
+    repo=${image#"$REG/"}; repo=${repo%%:*}
+    WANT[$repo]=${image##*:}
+  done
 done
-
-kubectl apply -k k8s/base >/dev/null
-for d in "${!CURRENT[@]}"; do
-  [ -n "${CURRENT[$d]// /}" ] && kubectl -n $NS set image "deploy/$d" ${CURRENT[$d]} >/dev/null
-done
-
-: > .deployed
 if [ -n "$TAG" ]; then
-  for d in $(kubectl -n $NS get deploy -o name | cut -d/ -f2); do
-    pairs=$(kubectl -n $NS get deploy "$d" -o jsonpath='{range .spec.template.spec.initContainers[*]}{.name}={.image} {end}{range .spec.template.spec.containers[*]}{.name}={.image} {end}')
-    updates=()
-    for p in $pairs; do
-      name=${p%%=*}; image=${p#*=}; repo=${image##*/}; repo=${repo%%:*}
-      if [ -f "services/$repo/Dockerfile" ] && [[ "$image" == "$REG/"* ]]; then
-        updates+=("$name=$REG/$repo:$TAG")
-      fi
-    done
-    if [ ${#updates[@]} -gt 0 ]; then
-      kubectl -n $NS set image "deploy/$d" "${updates[@]}" >/dev/null
-      echo "$d" >> .deployed
-    fi
+  for df in services/*/Dockerfile; do
+    WANT[$(basename "$(dirname "$df")")]=$TAG
   done
 fi
+
+overlay=k8s/.deploy            # generated, git-ignored
+mkdir -p $overlay
+{
+  echo "apiVersion: kustomize.config.k8s.io/v1beta1"
+  echo "kind: Kustomization"
+  echo "resources: [../base]"
+  echo "images:"
+  for repo in "${!WANT[@]}"; do
+    echo "  - { name: $REG/$repo, newTag: \"${WANT[$repo]}\" }"
+  done
+} > $overlay/kustomization.yaml
+kubectl apply -k $overlay >/dev/null
+
+# Record what changed, so scripts/rollback.sh undoes exactly those Deployments.
+: > .deployed
+for d in "${!BEFORE[@]}"; do
+  [ "$(images_of "$d")" != "${BEFORE[$d]}" ] && echo "$d" >> .deployed
+done
+[ -s .deployed ] && echo "rolled: $(tr '\n' ' ' < .deployed)"
 
 kubectl -n $NS rollout status statefulset/postgres --timeout=180s
 for d in $(kubectl -n $NS get deploy -o name | cut -d/ -f2); do

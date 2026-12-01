@@ -10,6 +10,26 @@ import httpx
 from fastapi import HTTPException
 
 TIMEOUT = httpx.Timeout(10.0, connect=3.0)
+LIMITS = httpx.Limits(keepalive_expiry=2.0)
+"""Drop idle connections quickly: during a rollout an old keep-alive connection can still
+point at a pod that is shutting down."""
+
+NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+"""No connection was made, so the request was never sent: one retry is safe for any method."""
+
+AMBIGUOUS = (httpx.RemoteProtocolError,)
+"""The connection broke without a valid response. The upstream may or may not have run the
+handler (e.g. it created a user, then failed while responding), so these are retried only
+for read-only methods. Read timeouts are never retried."""
+
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+"""Read-only methods. PUT is deliberately excluded: PUT /profile bumps profile_version."""
+
+
+def _retryable(exc: httpx.HTTPError, method: str) -> bool:
+    if isinstance(exc, NOT_SENT):
+        return True
+    return isinstance(exc, AMBIGUOUS) and method.upper() in SAFE_METHODS
 
 
 def _base(var: str, default: str) -> str:
@@ -26,14 +46,19 @@ class Upstream:
     @property
     def client(self) -> httpx.Client:
         if self._client is None:
-            self._client = httpx.Client(base_url=_base(self.var, self.default), timeout=TIMEOUT)
+            self._client = httpx.Client(
+                base_url=_base(self.var, self.default), timeout=TIMEOUT, limits=LIMITS
+            )
         return self._client
 
     def call(self, method: str, path: str, **kw: Any) -> httpx.Response:
-        try:
-            return self.client.request(method, path, **kw)
-        except httpx.HTTPError as exc:
-            raise HTTPException(status_code=503, detail=f"{self.name} unavailable") from exc
+        for attempt in (1, 2):
+            try:
+                return self.client.request(method, path, **kw)
+            except httpx.HTTPError as exc:
+                if attempt == 2 or not _retryable(exc, method):
+                    raise HTTPException(status_code=503, detail=f"{self.name} unavailable") from exc
+        raise AssertionError("unreachable")
 
     def json(self, method: str, path: str, ok: tuple[int, ...] = (200, 201), **kw: Any) -> Any:
         r = self.call(method, path, **kw)

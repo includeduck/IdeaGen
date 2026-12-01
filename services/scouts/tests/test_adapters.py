@@ -155,6 +155,31 @@ def test_yc_scout_fetches_sitemap_and_parses_company_data_page_via_m5() -> None:
     ]
 
 
+def test_yc_scout_skips_nested_sitemap_category_urls() -> None:
+    alpha = json.dumps({"props": {"company": {"name": "Alpha"}}})
+    m5 = FixtureM5(
+        {
+            "https://www.ycombinator.com/companies/sitemap": (
+                "<urlset>"
+                "<url><loc>https://www.ycombinator.com/companies/industry/ai</loc></url>"
+                "<url><loc>https://www.ycombinator.com/companies/alpha</loc></url>"
+                "</urlset>"
+            ),
+            "https://www.ycombinator.com/companies/alpha": (
+                f"<div data-page='{html.escape(alpha, quote=True)}'></div>"
+            ),
+        }
+    )
+
+    result = asyncio.run(YCombinatorScout(m5).collect(limit=1))
+
+    assert [card.name for card in result.cards] == ["Alpha"]
+    assert [url for _, url in m5.calls] == [
+        "https://www.ycombinator.com/companies/sitemap",
+        "https://www.ycombinator.com/companies/alpha",
+    ]
+
+
 def test_source_failure_is_reported_without_raising() -> None:
     m5 = FixtureM5(
         {"https://hacker-news.firebaseio.com/v0/showstories.json": FetchBlockReason.UPSTREAM_ERROR}

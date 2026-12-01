@@ -1,5 +1,6 @@
 fastapi==0.115.12
 httpx==0.28.1
+protego==0.7.0
 pytest==9.2.0
 uvicorn==0.34.0
 -e ../../schemas

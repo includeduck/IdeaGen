@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from html.parser import HTMLParser
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
 from idea_schemas import IdeaCard, Source
 from idea_schemas.api.internal import FetchResponse
@@ -281,20 +281,15 @@ class YCombinatorScout:
 
         seen: set[str] = set()
         for item_url in parser.items:
-            match = re.search(
-                r"https?://www\.ycombinator\.com/companies/[A-Za-z0-9-]+|/companies/[A-Za-z0-9-]+",
-                item_url,
-            )
-            if not match:
+            parsed_url = urlsplit(item_url)
+            if parsed_url.netloc and parsed_url.netloc.lower() != "www.ycombinator.com":
                 continue
-            path = match.group(0)
-            if path.startswith("https://www.ycombinator.com"):
-                canonical_url = path
-                path = path.removeprefix("https://www.ycombinator.com")
-            else:
-                canonical_url = f"https://www.ycombinator.com{path}"
+            path = parsed_url.path
+            if not re.fullmatch(r"/companies/[A-Za-z0-9-]+", path):
+                continue
             if path == "/companies/sitemap" or path in seen:
                 continue
+            canonical_url = f"https://www.ycombinator.com{path}"
             seen.add(path)
             try:
                 page_response = await self._m5.fetch_text(self.source, canonical_url)

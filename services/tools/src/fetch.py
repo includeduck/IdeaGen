@@ -10,11 +10,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
-from urllib.robotparser import RobotFileParser
 
 import httpx
 from idea_schemas import Source
 from idea_schemas.api.internal import FetchBlockReason, FetchRequest, FetchResponse
+from protego import Protego
 
 from .sanitize import sanitize_fetched_text
 
@@ -73,7 +73,7 @@ class FetchService:
             follow_redirects=False,
             headers={
                 "User-Agent": self._user_agent,
-                "Accept": "application/json, text/html;q=0.9",
+                "Accept": "*/*",
             },
         )
         self._github_token = os.getenv("GITHUB_TOKEN")
@@ -89,7 +89,7 @@ class FetchService:
         self._max_retries = max_retries
         self._backoff_base_s = backoff_base_s
         self._cache: dict[tuple[str, int], _CachedResponse] = {}
-        self._robots: dict[str, tuple[float, RobotFileParser | None, FetchBlockReason | None]] = {}
+        self._robots: dict[str, tuple[float, Protego | None, FetchBlockReason | None]] = {}
         self._last_request: dict[str, float] = {}
         self._host_locks: dict[str, asyncio.Lock] = {}
 
@@ -216,13 +216,12 @@ class FetchService:
             elif len(response.content) > MAX_ROBOTS_BYTES:
                 return False, FetchBlockReason.TOO_LARGE
             else:
-                parser = RobotFileParser(robots_url)
-                parser.parse(response.text.splitlines())
+                parser = Protego.parse(response.text)
                 error = None
             self._robots[host] = (self._clock() + self._robots_ttl_s, parser, error)
         if error is not None:
             return False, error
-        return parser is None or parser.can_fetch(self._user_agent, url), None
+        return parser is None or parser.can_fetch(url, self._user_agent), None
 
     async def _throttle(self, host: str, interval: float) -> None:
         lock = self._host_locks.setdefault(host, asyncio.Lock())

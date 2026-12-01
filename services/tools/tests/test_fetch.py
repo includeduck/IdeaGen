@@ -130,6 +130,59 @@ def test_404_robots_file_allows_official_api_request() -> None:
     assert calls == ["/robots.txt", "/v0/topstories.json"]
 
 
+def test_robots_wildcards_allow_hn_json_but_disallow_root() -> None:
+    robots_txt = """User-agent: *
+Allow: /*.json$
+Allow: /*.json?*$
+Disallow: /
+"""
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text=robots_txt)
+        return httpx.Response(200, json=[123])
+
+    allowed = call(
+        handler,
+        FetchRequest(
+            url="https://hacker-news.firebaseio.com/v0/topstories.json", source=Source.HACKERNEWS
+        ),
+    )
+    denied = call(
+        handler,
+        FetchRequest(url="https://hacker-news.firebaseio.com/v0/", source=Source.HACKERNEWS),
+    )
+
+    assert allowed.ok is True
+    assert allowed.blocked is None
+    assert denied.blocked == FetchBlockReason.ROBOTS_DISALLOWED
+    assert calls == ["/robots.txt", "/v0/topstories.json", "/robots.txt"]
+
+
+def test_yc_sitemap_accepts_xml_response_type() -> None:
+    seen_accept: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nAllow: /\n")
+        seen_accept.append(request.headers["accept"])
+        return httpx.Response(
+            200,
+            text="<urlset><url><loc>/companies/alpha</loc></url></urlset>",
+            headers={"content-type": "application/xml"},
+        )
+
+    result = call(
+        handler,
+        FetchRequest(url="https://www.ycombinator.com/companies/sitemap", source=Source.YC),
+    )
+    assert result.ok is True
+    assert result.content_type == "application/xml"
+    assert "*/*" in seen_accept[0]
+
+
 def test_retries_429_using_retry_after_and_returns_contract_error() -> None:
     statuses = iter((429, 200))
     sleeps: list[float] = []

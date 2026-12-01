@@ -215,3 +215,41 @@ def test_token_bucket_refills() -> None:
     ok, wait = lim.allow("k", now=0)
     assert not ok and wait == pytest.approx(1.0)
     assert lim.allow("k", now=1.0)[0]
+
+
+def _flaky(errors: list[Exception]) -> tuple[clients.Upstream, list[int]]:
+    calls: list[int] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if errors:
+            raise errors.pop(0)
+        return httpx.Response(200, json={"ok": True})
+
+    up = clients.Upstream("test", "UNUSED_URL_VAR", "http://svc")
+    up._client = httpx.Client(transport=httpx.MockTransport(handler), base_url="http://svc")
+    return up, calls
+
+
+def test_connection_failure_is_retried_once() -> None:
+    up, calls = _flaky([httpx.RemoteProtocolError("server closed idle keep-alive")])
+    assert up.json("POST", "/users", json={}) == {"ok": True}
+    assert len(calls) == 2
+
+
+def test_second_connection_failure_gives_503() -> None:
+    from fastapi import HTTPException
+
+    up, calls = _flaky([httpx.ConnectError("refused"), httpx.ConnectError("refused")])
+    with pytest.raises(HTTPException) as e:
+        up.json("GET", "/x")
+    assert e.value.status_code == 503 and len(calls) == 2
+
+
+def test_read_timeout_is_not_retried() -> None:
+    from fastapi import HTTPException
+
+    up, calls = _flaky([httpx.ReadTimeout("slow")])
+    with pytest.raises(HTTPException):
+        up.json("POST", "/users", json={})
+    assert len(calls) == 1

@@ -189,6 +189,21 @@ def test_source_failure_is_reported_without_raising() -> None:
     assert result.errors == ["story feeds: upstream_error"]
 
 
+def test_empty_official_story_feeds_return_no_cards_without_error() -> None:
+    m5 = FixtureM5(
+        {
+            "https://hacker-news.firebaseio.com/v0/showstories.json": "[]",
+            "https://hacker-news.firebaseio.com/v0/askstories.json": "[]",
+        }
+    )
+
+    result = asyncio.run(HackerNewsScout(m5).collect())
+
+    assert result.cards == []
+    assert result.errors == []
+    assert len(m5.calls) == 2
+
+
 def test_m5_client_posts_to_internal_fetch_api_only() -> None:
     requests = []
 

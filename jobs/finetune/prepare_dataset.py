@@ -31,6 +31,15 @@ def load_examples(path: Path) -> list[TrainingExample]:
     return examples
 
 
+def load_idea_ids(path: Path) -> set[str]:
+    """Read one idea id per line from the separately maintained verdict-tuning set."""
+    return {
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    }
+
+
 def validate_coverage(examples: list[TrainingExample], *, require_acceptance: bool) -> None:
     if require_acceptance and len(examples) < 300:
         raise ValueError(f"acceptance requires at least 300 examples; found {len(examples)}")
@@ -86,9 +95,13 @@ def validate_coverage(examples: list[TrainingExample], *, require_acceptance: bo
 
 
 def split_by_idea(
-    examples: list[TrainingExample], seed: int = 17
+    examples: list[TrainingExample],
+    seed: int = 17,
+    excluded_idea_ids: set[str] | None = None,
 ) -> tuple[list[TrainingExample], list[TrainingExample]]:
-    idea_ids = sorted({example.idea_id for example in examples})
+    excluded = excluded_idea_ids or set()
+    eligible = [example for example in examples if example.idea_id not in excluded]
+    idea_ids = sorted({example.idea_id for example in eligible})
     random.Random(seed).shuffle(idea_ids)
     cut = (
         max(1, min(len(idea_ids) - 1, round(len(idea_ids) * 0.8)))
@@ -97,8 +110,8 @@ def split_by_idea(
     )
     train_ideas, test_ideas = set(idea_ids[:cut]), set(idea_ids[cut:])
     return (
-        [example for example in examples if example.idea_id in train_ideas],
-        [example for example in examples if example.idea_id in test_ideas],
+        [example for example in eligible if example.idea_id in train_ideas],
+        [example for example in eligible if example.idea_id in test_ideas],
     )
 
 
@@ -125,16 +138,28 @@ def main() -> int:
         action="store_true",
         help="enforce >=300, all dimensions/scores, and >=60 human checked",
     )
+    parser.add_argument(
+        "--verdict-tuning-ideas",
+        type=Path,
+        help="file containing one Section 10 verdict-tuning idea id per line",
+    )
     args = parser.parse_args()
+    if args.require_acceptance and args.verdict_tuning_ideas is None:
+        parser.error("--require-acceptance also requires --verdict-tuning-ideas for leakage audit")
     examples = load_examples(args.input)
     validate_coverage(examples, require_acceptance=args.require_acceptance)
+    tuning_idea_ids = (
+        load_idea_ids(args.verdict_tuning_ideas) if args.verdict_tuning_ideas else set()
+    )
     human_checked = [example for example in examples if example.hand_checked]
     unreviewed = [example for example in examples if not example.hand_checked]
-    train, test = (
-        split_by_idea(unreviewed)
-        if len({row.idea_id for row in unreviewed}) > 1
-        else (unreviewed, [])
-    )
+    train, test = split_by_idea(unreviewed, excluded_idea_ids=tuning_idea_ids)
+    train_ideas = {row.idea_id for row in train}
+    test_ideas = {row.idea_id for row in test}
+    overlap = train_ideas & test_ideas
+    tuning_overlap = (train_ideas | test_ideas) & tuning_idea_ids
+    if overlap or tuning_overlap:
+        raise RuntimeError("dataset split leakage detected")
     write_jsonl(args.output_dir / "train.jsonl", train, trainer_format=True)
     write_jsonl(args.output_dir / "test.jsonl", test, trainer_format=True)
     write_jsonl(
@@ -146,15 +171,22 @@ def main() -> int:
         "train_examples": len(train),
         "test_examples": len(test),
         "human_checked_examples": len(human_checked),
+        "verdict_tuning_idea_count": len(tuning_idea_ids),
+        "verdict_tuning_idea_ids": sorted(tuning_idea_ids),
+        "excluded_verdict_tuning_examples": sum(
+            example.idea_id in tuning_idea_ids for example in unreviewed
+        ),
         "by_dimension": dict(Counter(example.dimension.value for example in examples)),
         "by_score": dict(
             Counter(json.loads(example.messages[2].content)["score"] for example in examples)
         ),
-        "train_test_idea_overlap": sorted(
-            {example.idea_id for example in train} & {example.idea_id for example in test}
-        ),
+        "train_test_idea_overlap": sorted(overlap),
+        "train_verdict_tuning_overlap": sorted(train_ideas & tuning_idea_ids),
+        "test_verdict_tuning_overlap": sorted(test_ideas & tuning_idea_ids),
         "split_seed": 17,
-        "split_basis": "idea_id; hand_checked rows excluded from train/test",
+        "split_basis": (
+            "idea_id; hand_checked rows and Section 10 tuning ideas excluded from train/test"
+        ),
     }
     (args.output_dir / "manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"

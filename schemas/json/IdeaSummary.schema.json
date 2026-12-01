@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "IdeaOrigin": {
+      "enum": [
+        "own",
+        "generated"
+      ],
+      "title": "IdeaOrigin",
+      "type": "string"
+    },
+    "VerdictLabel": {
+      "enum": [
+        "GO",
+        "PIVOT",
+        "NO-GO",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "title": "VerdictLabel",
+      "type": "string"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/IdeaSummary.json",
+  "additionalProperties": false,
+  "properties": {
+    "idea_id": {
+      "pattern": "^idea_[A-Za-z0-9]+$",
+      "title": "Idea Id",
+      "type": "string"
+    },
+    "latest_score": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Latest Score"
+    },
+    "latest_verdict": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VerdictLabel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "latest_version": {
+      "minimum": 1,
+      "title": "Latest Version",
+      "type": "integer"
+    },
+    "origin": {
+      "$ref": "#/$defs/IdeaOrigin"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "idea_id",
+    "title",
+    "origin",
+    "latest_version",
+    "updated_at"
+  ],
+  "title": "IdeaSummary",
+  "type": "object"
+}

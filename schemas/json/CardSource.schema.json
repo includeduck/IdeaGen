@@ -1,0 +1,49 @@
+{
+  "$defs": {
+    "Source": {
+      "description": "Public platforms the scouts collect from (M4). At least 3 must be used.",
+      "enum": [
+        "hackernews",
+        "github",
+        "yc",
+        "producthunt",
+        "reddit"
+      ],
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/CardSource.json",
+  "additionalProperties": false,
+  "description": "Every platform/url a (deduplicated) card was seen on.",
+  "properties": {
+    "card_id": {
+      "pattern": "^card_[A-Za-z0-9]+$",
+      "title": "Card Id",
+      "type": "string"
+    },
+    "fetched_at": {
+      "format": "date-time",
+      "title": "Fetched At",
+      "type": "string"
+    },
+    "platform": {
+      "$ref": "#/$defs/Source"
+    },
+    "url": {
+      "format": "uri",
+      "maxLength": 2083,
+      "minLength": 1,
+      "title": "Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "card_id",
+    "platform",
+    "url",
+    "fetched_at"
+  ],
+  "title": "CardSource",
+  "type": "object"
+}

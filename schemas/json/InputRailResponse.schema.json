@@ -1,0 +1,25 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/InputRailResponse.json",
+  "additionalProperties": false,
+  "properties": {
+    "allowed": {
+      "title": "Allowed",
+      "type": "boolean"
+    },
+    "cleaned_text": {
+      "default": "",
+      "title": "Cleaned Text",
+      "type": "string"
+    },
+    "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "allowed"
+  ],
+  "title": "InputRailResponse",
+  "type": "object"
+}

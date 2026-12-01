@@ -1,0 +1,37 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/ValidateRequest.json",
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "maxLength": 5000,
+      "minLength": 10,
+      "title": "Description",
+      "type": "string"
+    },
+    "idea_id": {
+      "anyOf": [
+        {
+          "pattern": "^idea_[A-Za-z0-9]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Idea Id"
+    },
+    "title": {
+      "maxLength": 200,
+      "minLength": 3,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "description"
+  ],
+  "title": "ValidateRequest",
+  "type": "object"
+}

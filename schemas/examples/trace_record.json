@@ -1,0 +1,21 @@
+{
+  "agent": "competition_scorer",
+  "blocked_injection": false,
+  "cache_hit": false,
+  "cost_usd": 0.0004,
+  "error": null,
+  "fallback": false,
+  "input": "competitors for lecture flashcards",
+  "kind": "tool_call",
+  "latency_ms": 930,
+  "model": "scorer-lora@v1",
+  "output": "5 evidence items",
+  "parent_step": 9,
+  "retries": 0,
+  "run_id": "run_90",
+  "step_id": 12,
+  "tokens_in": 812,
+  "tokens_out": 140,
+  "tool": "search_kb",
+  "ts": "2026-12-01T09:00:00Z"
+}

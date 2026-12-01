@@ -1,0 +1,150 @@
+{
+  "$defs": {
+    "CompareRow": {
+      "additionalProperties": false,
+      "properties": {
+        "a_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "A Confidence",
+          "type": "number"
+        },
+        "a_score": {
+          "anyOf": [
+            {
+              "maximum": 5.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "A Score"
+        },
+        "b_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "B Confidence",
+          "type": "number"
+        },
+        "b_score": {
+          "anyOf": [
+            {
+              "maximum": 5.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "B Score"
+        },
+        "dimension": {
+          "$ref": "#/$defs/Dimension"
+        }
+      },
+      "required": [
+        "dimension",
+        "a_score",
+        "b_score",
+        "a_confidence",
+        "b_confidence"
+      ],
+      "title": "CompareRow",
+      "type": "object"
+    },
+    "CompareSide": {
+      "additionalProperties": false,
+      "properties": {
+        "idea_id": {
+          "pattern": "^idea_[A-Za-z0-9]+$",
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Score"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "verdict": {
+          "$ref": "#/$defs/VerdictLabel"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "idea_id",
+        "version",
+        "title",
+        "verdict",
+        "score"
+      ],
+      "title": "CompareSide",
+      "type": "object"
+    },
+    "Dimension": {
+      "description": "The six scored dimensions (brief §5.1). Higher is always better for the student.",
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "VerdictLabel": {
+      "enum": [
+        "GO",
+        "PIVOT",
+        "NO-GO",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "title": "VerdictLabel",
+      "type": "string"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/CompareResponse.json",
+  "additionalProperties": false,
+  "properties": {
+    "a": {
+      "$ref": "#/$defs/CompareSide"
+    },
+    "b": {
+      "$ref": "#/$defs/CompareSide"
+    },
+    "rows": {
+      "items": {
+        "$ref": "#/$defs/CompareRow"
+      },
+      "maxItems": 6,
+      "minItems": 6,
+      "title": "Rows",
+      "type": "array"
+    }
+  },
+  "required": [
+    "a",
+    "b",
+    "rows"
+  ],
+  "title": "CompareResponse",
+  "type": "object"
+}

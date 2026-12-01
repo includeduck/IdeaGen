@@ -1,0 +1,217 @@
+{
+  "budget_usd": 0.15,
+  "created_at": "2026-12-01T09:00:00Z",
+  "discover": null,
+  "error": null,
+  "idea_id": "idea_5",
+  "kind": "validate",
+  "pending_approval": null,
+  "pending_question": null,
+  "run_id": "run_90",
+  "spent_usd": 0.09,
+  "status": "done",
+  "updated_at": "2026-12-01T09:00:00Z",
+  "verdict": {
+    "confidence": 0.6875,
+    "deciding_gate": null,
+    "gates": {
+      "duplicate": {
+        "detail": "",
+        "status": "pass"
+      },
+      "evidence": {
+        "detail": "",
+        "status": "pass"
+      },
+      "feasibility": {
+        "detail": "",
+        "status": "pass"
+      },
+      "risk": {
+        "detail": "",
+        "status": "pass"
+      }
+    },
+    "idea_id": "idea_5",
+    "missing": [],
+    "reasons": [
+      "All four gates pass",
+      "Weighted score 70.5 >= T_go 70 and no score below floor 1.5",
+      "Confidence 0.69 >= 0.5",
+      "Sensitivity: 4 of 14 runs flip the verdict -> BORDERLINE"
+    ],
+    "run_id": "run_90",
+    "score": 70.5,
+    "scores": [
+      {
+        "abstain_reason": null,
+        "abstained": false,
+        "confidence": 0.7,
+        "dimension": "demand_pain",
+        "evidence_ids": [
+          "card_8f21#c2",
+          "card_77a1#c0"
+        ],
+        "features": {
+          "n_platforms": 3.0,
+          "n_sources": 3.0
+        },
+        "model": "scorer-lora@v1",
+        "reason": "Example reason for demand_pain, citing card_8f21#c2",
+        "rubric_version": "demand_pain@v1",
+        "score": 3.5
+      },
+      {
+        "abstain_reason": null,
+        "abstained": false,
+        "confidence": 0.6,
+        "dimension": "competition",
+        "evidence_ids": [
+          "card_8f21#c2",
+          "card_77a1#c0"
+        ],
+        "features": {
+          "n_platforms": 3.0,
+          "n_sources": 3.0
+        },
+        "model": "scorer-lora@v1",
+        "reason": "Example reason for competition, citing card_8f21#c2",
+        "rubric_version": "competition@v1",
+        "score": 2.0
+      },
+      {
+        "abstain_reason": null,
+        "abstained": false,
+        "confidence": 0.65,
+        "dimension": "differentiation",
+        "evidence_ids": [
+          "card_8f21#c2",
+          "card_77a1#c0"
+        ],
+        "features": {
+          "n_platforms": 3.0,
+          "n_sources": 3.0
+        },
+        "model": "scorer-lora@v1",
+        "reason": "Example reason for differentiation, citing card_8f21#c2",
+        "rubric_version": "differentiation@v1",
+        "score": 3.0
+      },
+      {
+        "abstain_reason": null,
+        "abstained": false,
+        "confidence": 0.8,
+        "dimension": "feasibility",
+        "evidence_ids": [
+          "card_8f21#c2",
+          "card_77a1#c0"
+        ],
+        "features": {
+          "n_platforms": 3.0,
+          "n_sources": 3.0
+        },
+        "model": "scorer-lora@v1",
+        "reason": "Example reason for feasibility, citing card_8f21#c2",
+        "rubric_version": "feasibility@v1",
+        "score": 4.0
+      },
+      {
+        "abstain_reason": null,
+        "abstained": false,
+        "confidence": 0.75,
+        "dimension": "risk",
+        "evidence_ids": [
+          "card_8f21#c2",
+          "card_77a1#c0"
+        ],
+        "features": {
+          "n_platforms": 3.0,
+          "n_sources": 3.0
+        },
+        "model": "scorer-lora@v1",
+        "reason": "Example reason for risk, citing card_8f21#c2",
+        "rubric_version": "risk@v1",
+        "score": 3.5
+      },
+      {
+        "abstain_reason": null,
+        "abstained": false,
+        "confidence": 0.85,
+        "dimension": "learning",
+        "evidence_ids": [
+          "card_8f21#c2",
+          "card_77a1#c0"
+        ],
+        "features": {
+          "n_platforms": 3.0,
+          "n_sources": 3.0
+        },
+        "model": "scorer-lora@v1",
+        "reason": "Example reason for learning, citing card_8f21#c2",
+        "rubric_version": "learning@v1",
+        "score": 4.5
+      }
+    ],
+    "sensitivity": {
+      "flipped": 4,
+      "flips": [
+        {
+          "description": "competition weight 15 -> 18",
+          "new_score": 69.42,
+          "new_verdict": "PIVOT"
+        },
+        {
+          "description": "feasibility weight 25 -> 20",
+          "new_score": 69.87,
+          "new_verdict": "PIVOT"
+        },
+        {
+          "description": "learning weight 20 -> 16",
+          "new_score": 69.53,
+          "new_verdict": "PIVOT"
+        },
+        {
+          "description": "competition score 2.0 -> 1.0 (least confident)",
+          "new_score": 67.5,
+          "new_verdict": "PIVOT"
+        }
+      ],
+      "runs": 14
+    },
+    "stability": "BORDERLINE",
+    "thresholds": {
+      "T_go": 70.0,
+      "T_no": 50.0,
+      "floor": 1.5
+    },
+    "verdict": "GO",
+    "version": 1,
+    "versions": {
+      "config": "verdict_config@v1",
+      "engine": "m11@v1",
+      "profile_weights": "portfolio",
+      "rubrics": "r1"
+    },
+    "weakest_dimension": "competition",
+    "weights": {
+      "competition": 15.0,
+      "demand_pain": 15.0,
+      "differentiation": 15.0,
+      "feasibility": 25.0,
+      "learning": 20.0,
+      "risk": 10.0
+    },
+    "what_would_make_go": [
+      {
+        "change": "Raise competition from 2.0 to 3.0, e.g. narrow to a less crowded segment",
+        "dimension": "competition",
+        "from_score": 2.0,
+        "new_score": 73.5,
+        "new_stability": "STABLE",
+        "new_verdict": "GO",
+        "to_score": 3.0
+      }
+    ]
+  },
+  "version": 1
+}

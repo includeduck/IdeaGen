@@ -1,0 +1,26 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/BudgetCheckResponse.json",
+  "additionalProperties": false,
+  "properties": {
+    "message": {
+      "default": "",
+      "title": "Message",
+      "type": "string"
+    },
+    "needs_approval": {
+      "title": "Needs Approval",
+      "type": "boolean"
+    },
+    "projected_usd": {
+      "minimum": 0.0,
+      "title": "Projected Usd",
+      "type": "number"
+    }
+  },
+  "required": [
+    "needs_approval",
+    "projected_usd"
+  ],
+  "title": "BudgetCheckResponse",
+  "type": "object"
+}

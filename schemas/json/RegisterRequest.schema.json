@@ -1,0 +1,23 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/RegisterRequest.json",
+  "additionalProperties": false,
+  "properties": {
+    "email": {
+      "format": "email",
+      "title": "Email",
+      "type": "string"
+    },
+    "password": {
+      "maxLength": 128,
+      "minLength": 8,
+      "title": "Password",
+      "type": "string"
+    }
+  },
+  "required": [
+    "email",
+    "password"
+  ],
+  "title": "RegisterRequest",
+  "type": "object"
+}

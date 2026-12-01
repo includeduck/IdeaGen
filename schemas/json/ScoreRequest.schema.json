@@ -1,0 +1,138 @@
+{
+  "$defs": {
+    "Dimension": {
+      "description": "The six scored dimensions (brief §5.1). Higher is always better for the student.",
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "EvidenceItem": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "pattern": "^card_[A-Za-z0-9]+$",
+          "title": "Card Id",
+          "type": "string"
+        },
+        "evidence_id": {
+          "pattern": "^card_[A-Za-z0-9]+#c\\d+$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "relevance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relevance"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "card_id",
+        "quote",
+        "source",
+        "url",
+        "retrieved_at"
+      ],
+      "title": "EvidenceItem",
+      "type": "object"
+    },
+    "Source": {
+      "description": "Public platforms the scouts collect from (M4). At least 3 must be used.",
+      "enum": [
+        "hackernews",
+        "github",
+        "yc",
+        "producthunt",
+        "reddit"
+      ],
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/ScoreRequest.json",
+  "additionalProperties": false,
+  "description": "``POST /score`` on M10. Response is a :class:`idea_schemas.scores.DimensionScore`.",
+  "properties": {
+    "dimension": {
+      "$ref": "#/$defs/Dimension"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceItem"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "features": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Features",
+      "type": "object"
+    },
+    "idea": {
+      "minLength": 1,
+      "title": "Idea",
+      "type": "string"
+    },
+    "rubric_version": {
+      "pattern": "^[a-z0-9_]+@v\\d+$",
+      "title": "Rubric Version",
+      "type": "string"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "pattern": "^run_[A-Za-z0-9]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    }
+  },
+  "required": [
+    "dimension",
+    "rubric_version",
+    "idea",
+    "evidence"
+  ],
+  "title": "ScoreRequest",
+  "type": "object"
+}

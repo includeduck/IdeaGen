@@ -1,0 +1,188 @@
+{
+  "$defs": {
+    "TraceKind": {
+      "enum": [
+        "tool_call",
+        "llm_call",
+        "decision"
+      ],
+      "title": "TraceKind",
+      "type": "string"
+    },
+    "TraceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "blocked_injection": {
+          "default": false,
+          "title": "Blocked Injection",
+          "type": "boolean"
+        },
+        "cache_hit": {
+          "default": false,
+          "title": "Cache Hit",
+          "type": "boolean"
+        },
+        "cost_usd": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Cost Usd",
+          "type": "number"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "fallback": {
+          "default": false,
+          "title": "Fallback",
+          "type": "boolean"
+        },
+        "input": {
+          "default": "",
+          "title": "Input",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/TraceKind"
+        },
+        "latency_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "output": {
+          "default": "",
+          "title": "Output",
+          "type": "string"
+        },
+        "parent_step": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Step"
+        },
+        "retries": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "run_id": {
+          "pattern": "^run_[A-Za-z0-9]+$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "step_id": {
+          "minimum": 0,
+          "title": "Step Id",
+          "type": "integer"
+        },
+        "tokens_in": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tokens In",
+          "type": "integer"
+        },
+        "tokens_out": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tokens Out",
+          "type": "integer"
+        },
+        "tool": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "step_id",
+        "agent",
+        "kind",
+        "ts"
+      ],
+      "title": "TraceRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/RunTrace.json",
+  "additionalProperties": false,
+  "description": "``GET /runs/{id}/trace`` on M13. ``POST /trace`` takes one :class:`TraceRecord`.",
+  "properties": {
+    "records": {
+      "items": {
+        "$ref": "#/$defs/TraceRecord"
+      },
+      "title": "Records",
+      "type": "array"
+    },
+    "run_id": {
+      "pattern": "^run_[A-Za-z0-9]+$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "total_cost_usd": {
+      "minimum": 0.0,
+      "title": "Total Cost Usd",
+      "type": "number"
+    },
+    "total_latency_ms": {
+      "minimum": 0,
+      "title": "Total Latency Ms",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "run_id",
+    "records",
+    "total_cost_usd",
+    "total_latency_ms"
+  ],
+  "title": "RunTrace",
+  "type": "object"
+}

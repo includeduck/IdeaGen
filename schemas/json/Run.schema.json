@@ -1,0 +1,815 @@
+{
+  "$defs": {
+    "ApprovalPrompt": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "approval_id": {
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "budget_usd": {
+          "minimum": 0.0,
+          "title": "Budget Usd",
+          "type": "number"
+        },
+        "estimated_cost_usd": {
+          "minimum": 0.0,
+          "title": "Estimated Cost Usd",
+          "type": "number"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "spent_usd": {
+          "minimum": 0.0,
+          "title": "Spent Usd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "approval_id",
+        "action",
+        "estimated_cost_usd",
+        "spent_usd",
+        "budget_usd",
+        "message"
+      ],
+      "title": "ApprovalPrompt",
+      "type": "object"
+    },
+    "ClarifyingQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "affects": {
+          "items": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "title": "Affects",
+          "type": "array"
+        },
+        "options": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Options"
+        },
+        "question_id": {
+          "title": "Question Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question_id",
+        "text",
+        "affects"
+      ],
+      "title": "ClarifyingQuestion",
+      "type": "object"
+    },
+    "Dimension": {
+      "description": "The six scored dimensions (brief §5.1). Higher is always better for the student.",
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "DimensionScore": {
+      "additionalProperties": false,
+      "properties": {
+        "abstain_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Abstain Reason"
+        },
+        "abstained": {
+          "default": false,
+          "title": "Abstained",
+          "type": "boolean"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "dimension": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^card_[A-Za-z0-9]+#c\\d+$",
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "features": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Numbers computed in code from the KB",
+          "title": "Features",
+          "type": "object"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "rubric_version": {
+          "pattern": "^[a-z0-9_]+@v\\d+$",
+          "title": "Rubric Version",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 5.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Score"
+        }
+      },
+      "required": [
+        "dimension",
+        "score",
+        "confidence",
+        "rubric_version",
+        "model"
+      ],
+      "title": "DimensionScore",
+      "type": "object"
+    },
+    "DiscoverResult": {
+      "additionalProperties": false,
+      "properties": {
+        "dropped": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Dropped",
+          "type": "array"
+        },
+        "ideas": {
+          "items": {
+            "$ref": "#/$defs/DiscoveredIdea"
+          },
+          "title": "Ideas",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ideas"
+      ],
+      "title": "DiscoverResult",
+      "type": "object"
+    },
+    "DiscoveredIdea": {
+      "additionalProperties": false,
+      "properties": {
+        "gap_evidence_ids": {
+          "items": {
+            "pattern": "^card_[A-Za-z0-9]+#c\\d+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Gap Evidence Ids",
+          "type": "array"
+        },
+        "idea_id": {
+          "pattern": "^idea_[A-Za-z0-9]+$",
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "niche": {
+          "title": "Niche",
+          "type": "string"
+        },
+        "one_liner": {
+          "title": "One Liner",
+          "type": "string"
+        },
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        }
+      },
+      "required": [
+        "rank",
+        "idea_id",
+        "title",
+        "one_liner",
+        "niche",
+        "gap_evidence_ids",
+        "reason",
+        "verdict"
+      ],
+      "title": "DiscoveredIdea",
+      "type": "object"
+    },
+    "Gate": {
+      "description": "Hard gates, checked in this order (brief §5.2).",
+      "enum": [
+        "evidence",
+        "feasibility",
+        "risk",
+        "duplicate"
+      ],
+      "title": "Gate",
+      "type": "string"
+    },
+    "GateResult": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/GateStatus"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "GateResult",
+      "type": "object"
+    },
+    "GateStatus": {
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "title": "GateStatus",
+      "type": "string"
+    },
+    "RunKind": {
+      "enum": [
+        "discover",
+        "validate",
+        "whatif"
+      ],
+      "title": "RunKind",
+      "type": "string"
+    },
+    "RunStatus": {
+      "enum": [
+        "queued",
+        "running",
+        "waiting_for_answer",
+        "waiting_for_approval",
+        "done",
+        "failed",
+        "stopped_budget"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    },
+    "Sensitivity": {
+      "additionalProperties": false,
+      "properties": {
+        "flipped": {
+          "minimum": 0,
+          "title": "Flipped",
+          "type": "integer"
+        },
+        "flips": {
+          "items": {
+            "$ref": "#/$defs/SensitivityRun"
+          },
+          "title": "Flips",
+          "type": "array"
+        },
+        "runs": {
+          "minimum": 0,
+          "title": "Runs",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "runs",
+        "flipped"
+      ],
+      "title": "Sensitivity",
+      "type": "object"
+    },
+    "SensitivityRun": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "new_score": {
+          "title": "New Score",
+          "type": "number"
+        },
+        "new_verdict": {
+          "$ref": "#/$defs/VerdictLabel"
+        }
+      },
+      "required": [
+        "description",
+        "new_score",
+        "new_verdict"
+      ],
+      "title": "SensitivityRun",
+      "type": "object"
+    },
+    "Stability": {
+      "enum": [
+        "STABLE",
+        "BORDERLINE"
+      ],
+      "title": "Stability",
+      "type": "string"
+    },
+    "Thresholds": {
+      "additionalProperties": false,
+      "properties": {
+        "T_go": {
+          "default": 70.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "T Go",
+          "type": "number"
+        },
+        "T_no": {
+          "default": 50.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "T No",
+          "type": "number"
+        },
+        "floor": {
+          "default": 1.5,
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Floor",
+          "type": "number"
+        }
+      },
+      "title": "Thresholds",
+      "type": "object"
+    },
+    "Verdict": {
+      "additionalProperties": false,
+      "description": "Output of M11 and the content of the verdict card (U6).",
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "deciding_gate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Gate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gates": {
+          "additionalProperties": {
+            "$ref": "#/$defs/GateResult"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/Gate"
+          },
+          "title": "Gates",
+          "type": "object"
+        },
+        "idea_id": {
+          "pattern": "^idea_[A-Za-z0-9]+$",
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "missing": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing",
+          "type": "array"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "run_id": {
+          "pattern": "^run_[A-Za-z0-9]+$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Score"
+        },
+        "scores": {
+          "items": {
+            "$ref": "#/$defs/DimensionScore"
+          },
+          "title": "Scores",
+          "type": "array"
+        },
+        "sensitivity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sensitivity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stability": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stability"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "thresholds": {
+          "$ref": "#/$defs/Thresholds"
+        },
+        "verdict": {
+          "$ref": "#/$defs/VerdictLabel"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "versions": {
+          "$ref": "#/$defs/VerdictVersions"
+        },
+        "weakest_dimension": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dimension"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "weights": {
+          "additionalProperties": {
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "title": "Weights",
+          "type": "object"
+        },
+        "what_would_make_go": {
+          "items": {
+            "$ref": "#/$defs/WhatWouldMakeGo"
+          },
+          "title": "What Would Make Go",
+          "type": "array"
+        }
+      },
+      "required": [
+        "idea_id",
+        "version",
+        "run_id",
+        "verdict",
+        "stability",
+        "score",
+        "confidence",
+        "gates",
+        "weights",
+        "thresholds",
+        "scores",
+        "versions"
+      ],
+      "title": "Verdict",
+      "type": "object"
+    },
+    "VerdictLabel": {
+      "enum": [
+        "GO",
+        "PIVOT",
+        "NO-GO",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "title": "VerdictLabel",
+      "type": "string"
+    },
+    "VerdictVersions": {
+      "additionalProperties": false,
+      "properties": {
+        "config": {
+          "pattern": "^[a-z0-9_]+@v\\d+$",
+          "title": "Config",
+          "type": "string"
+        },
+        "engine": {
+          "title": "Engine",
+          "type": "string"
+        },
+        "profile_weights": {
+          "title": "Profile Weights",
+          "type": "string"
+        },
+        "rubrics": {
+          "title": "Rubrics",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine",
+        "rubrics",
+        "profile_weights",
+        "config"
+      ],
+      "title": "VerdictVersions",
+      "type": "object"
+    },
+    "WhatWouldMakeGo": {
+      "additionalProperties": false,
+      "properties": {
+        "change": {
+          "title": "Change",
+          "type": "string"
+        },
+        "dimension": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dimension"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "from_score": {
+          "anyOf": [
+            {
+              "maximum": 5.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From Score"
+        },
+        "new_score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "New Score"
+        },
+        "new_stability": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stability"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "new_verdict": {
+          "$ref": "#/$defs/VerdictLabel"
+        },
+        "to_score": {
+          "anyOf": [
+            {
+              "maximum": 5.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "To Score"
+        }
+      },
+      "required": [
+        "change",
+        "new_verdict"
+      ],
+      "title": "WhatWouldMakeGo",
+      "type": "object"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/Run.json",
+  "additionalProperties": false,
+  "properties": {
+    "budget_usd": {
+      "minimum": 0.0,
+      "title": "Budget Usd",
+      "type": "number"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "discover": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DiscoverResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "idea_id": {
+      "anyOf": [
+        {
+          "pattern": "^idea_[A-Za-z0-9]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Idea Id"
+    },
+    "kind": {
+      "$ref": "#/$defs/RunKind"
+    },
+    "pending_approval": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ApprovalPrompt"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "pending_question": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClarifyingQuestion"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "run_id": {
+      "pattern": "^run_[A-Za-z0-9]+$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "spent_usd": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Spent Usd",
+      "type": "number"
+    },
+    "status": {
+      "$ref": "#/$defs/RunStatus"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "verdict": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Verdict"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Version"
+    }
+  },
+  "required": [
+    "run_id",
+    "kind",
+    "status",
+    "created_at",
+    "updated_at",
+    "budget_usd"
+  ],
+  "title": "Run",
+  "type": "object"
+}

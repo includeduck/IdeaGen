@@ -1,0 +1,142 @@
+{
+  "accepted_objections": [],
+  "gate_inputs": {
+    "duplicate_evidence_ids": [],
+    "duplicate_of": null,
+    "estimated_build_hours": 160.0,
+    "n_platforms": 3,
+    "n_sources": 3,
+    "risk_blockers": []
+  },
+  "idea_id": "idea_5",
+  "profile": {
+    "compute": "laptop",
+    "goal": "portfolio",
+    "hours_per_week": 10.0,
+    "interests": [
+      "education"
+    ],
+    "profile_version": 1,
+    "skills": [
+      "python",
+      "react"
+    ],
+    "team_size": 2,
+    "user_id": "u_12",
+    "weeks_available": 12
+  },
+  "rubrics_version": "r1",
+  "run_id": "run_90",
+  "scores": [
+    {
+      "abstain_reason": null,
+      "abstained": false,
+      "confidence": 0.7,
+      "dimension": "demand_pain",
+      "evidence_ids": [
+        "card_8f21#c2",
+        "card_77a1#c0"
+      ],
+      "features": {
+        "n_platforms": 3.0,
+        "n_sources": 3.0
+      },
+      "model": "scorer-lora@v1",
+      "reason": "Example reason for demand_pain, citing card_8f21#c2",
+      "rubric_version": "demand_pain@v1",
+      "score": 3.5
+    },
+    {
+      "abstain_reason": null,
+      "abstained": false,
+      "confidence": 0.6,
+      "dimension": "competition",
+      "evidence_ids": [
+        "card_8f21#c2",
+        "card_77a1#c0"
+      ],
+      "features": {
+        "n_platforms": 3.0,
+        "n_sources": 3.0
+      },
+      "model": "scorer-lora@v1",
+      "reason": "Example reason for competition, citing card_8f21#c2",
+      "rubric_version": "competition@v1",
+      "score": 2.0
+    },
+    {
+      "abstain_reason": null,
+      "abstained": false,
+      "confidence": 0.65,
+      "dimension": "differentiation",
+      "evidence_ids": [
+        "card_8f21#c2",
+        "card_77a1#c0"
+      ],
+      "features": {
+        "n_platforms": 3.0,
+        "n_sources": 3.0
+      },
+      "model": "scorer-lora@v1",
+      "reason": "Example reason for differentiation, citing card_8f21#c2",
+      "rubric_version": "differentiation@v1",
+      "score": 3.0
+    },
+    {
+      "abstain_reason": null,
+      "abstained": false,
+      "confidence": 0.8,
+      "dimension": "feasibility",
+      "evidence_ids": [
+        "card_8f21#c2",
+        "card_77a1#c0"
+      ],
+      "features": {
+        "n_platforms": 3.0,
+        "n_sources": 3.0
+      },
+      "model": "scorer-lora@v1",
+      "reason": "Example reason for feasibility, citing card_8f21#c2",
+      "rubric_version": "feasibility@v1",
+      "score": 4.0
+    },
+    {
+      "abstain_reason": null,
+      "abstained": false,
+      "confidence": 0.75,
+      "dimension": "risk",
+      "evidence_ids": [
+        "card_8f21#c2",
+        "card_77a1#c0"
+      ],
+      "features": {
+        "n_platforms": 3.0,
+        "n_sources": 3.0
+      },
+      "model": "scorer-lora@v1",
+      "reason": "Example reason for risk, citing card_8f21#c2",
+      "rubric_version": "risk@v1",
+      "score": 3.5
+    },
+    {
+      "abstain_reason": null,
+      "abstained": false,
+      "confidence": 0.85,
+      "dimension": "learning",
+      "evidence_ids": [
+        "card_8f21#c2",
+        "card_77a1#c0"
+      ],
+      "features": {
+        "n_platforms": 3.0,
+        "n_sources": 3.0
+      },
+      "model": "scorer-lora@v1",
+      "reason": "Example reason for learning, citing card_8f21#c2",
+      "rubric_version": "learning@v1",
+      "score": 4.5
+    }
+  ],
+  "version": 1,
+  "weights_override": null
+}

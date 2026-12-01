@@ -1,0 +1,44 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/WhatIfApplyRequest.json",
+  "additionalProperties": false,
+  "description": "Apply one \"what would make this GO\" suggestion (by index) or a custom change.\nThis re-runs the scorers and the engine and creates a new version.",
+  "properties": {
+    "custom_change": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "minLength": 3,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Custom Change"
+    },
+    "suggestion_index": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Suggestion Index"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "title": "WhatIfApplyRequest",
+  "type": "object"
+}

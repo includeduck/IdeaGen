@@ -1,0 +1,32 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/TokenResponse.json",
+  "additionalProperties": false,
+  "properties": {
+    "access_token": {
+      "title": "Access Token",
+      "type": "string"
+    },
+    "expires_in": {
+      "exclusiveMinimum": 0,
+      "title": "Expires In",
+      "type": "integer"
+    },
+    "token_type": {
+      "default": "bearer",
+      "title": "Token Type",
+      "type": "string"
+    },
+    "user_id": {
+      "pattern": "^u_[A-Za-z0-9]+$",
+      "title": "User Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "access_token",
+    "expires_in",
+    "user_id"
+  ],
+  "title": "TokenResponse",
+  "type": "object"
+}

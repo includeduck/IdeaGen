@@ -1,0 +1,32 @@
+# The owner of each area is auto-requested as reviewer; the other member must approve.
+*                       @includeduck @rayyanhasan899
+
+# Wasay (includeduck)
+/services/gateway/      @includeduck
+/services/profile/      @includeduck
+/services/orchestrator/ @includeduck
+/services/kb/           @includeduck
+/services/analyst/      @includeduck
+/services/ideation/     @includeduck
+/services/validators/   @includeduck
+/services/scorer/       @includeduck
+/services/agentops/     @includeduck
+/jobs/ingestion/        @includeduck
+/jobs/evaluation/       @includeduck
+/k8s/                   @includeduck
+/Jenkinsfile            @includeduck
+/docker-compose.yml     @includeduck
+
+# Rayyan (rayyanhasan899)
+/services/ui/           @rayyanhasan899
+/services/verdict/      @rayyanhasan899
+/services/tools/        @rayyanhasan899
+/services/scouts/       @rayyanhasan899
+/services/critic/       @rayyanhasan899
+/jobs/finetune/         @rayyanhasan899
+/rubrics/               @rayyanhasan899
+/.github/workflows/     @rayyanhasan899
+
+# Shared contracts: both
+/schemas/               @includeduck @rayyanhasan899
+/config/                @includeduck @rayyanhasan899

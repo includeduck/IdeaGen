@@ -1,0 +1,46 @@
+# Local development only. The deployment target is Kubernetes (k8s/).
+#
+#   docker compose --profile lite up -d     Postgres only (~0.3 GB). Enough for the 8 GB machine.
+#   docker compose --profile full up -d     Postgres + Redis (+ services as they are added)
+#   docker compose --profile full down      stop (add -v to wipe data)
+#
+# Settings come from .env (copy .env.example). Services are added here as they land,
+# each under the profile(s) it needs.
+
+name: ideagen
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    profiles: [lite, full]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ideagen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ideagen-dev}
+      POSTGRES_DB: ${POSTGRES_DB:-ideagen}
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ideagen -d ideagen"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  redis:
+    image: redis:7.4-alpine
+    profiles: [full]
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+
+volumes:
+  pgdata:

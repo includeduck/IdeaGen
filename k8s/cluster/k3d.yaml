@@ -1,0 +1,25 @@
+# Local cluster for IdeaGen: k3s without flannel so Calico enforces NetworkPolicy (guide §4.3, §9.3).
+# Created by scripts/cluster-up.sh.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: ideagen
+servers: 1
+agents: 1
+ports:
+  - port: 8081:80          # Ingress (Traefik) -> http://localhost:8081
+    nodeFilters: [loadbalancer]
+registries:
+  create:
+    name: ideagen-registry
+    host: 0.0.0.0
+    hostPort: "5050"       # push to localhost:5050/<image>:<sha>
+options:
+  k3s:
+    extraArgs:
+      - arg: --flannel-backend=none
+        nodeFilters: [server:*]
+      - arg: --disable-network-policy
+        nodeFilters: [server:*]
+      - arg: --cluster-cidr=192.168.0.0/16
+        nodeFilters: [server:*]

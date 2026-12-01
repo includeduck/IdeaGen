@@ -231,10 +231,41 @@ def _flaky(errors: list[Exception]) -> tuple[clients.Upstream, list[int]]:
     return up, calls
 
 
-def test_connection_failure_is_retried_once() -> None:
-    up, calls = _flaky([httpx.RemoteProtocolError("server closed idle keep-alive")])
+def test_post_is_retried_when_it_was_never_sent() -> None:
+    up, calls = _flaky([httpx.ConnectError("refused")])
     assert up.json("POST", "/users", json={}) == {"ok": True}
     assert len(calls) == 2
+
+
+def test_post_that_reached_its_handler_is_not_replayed() -> None:
+    """Regression (review on #27): the upstream runs the handler (creates the user), then the
+    connection breaks before a valid response. Replaying the POST would create a duplicate."""
+    from fastapi import HTTPException
+
+    created: list[str] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        created.append(req.content.decode())  # side effect happens on the server
+        raise httpx.RemoteProtocolError("server disconnected without sending a response")
+
+    up = clients.Upstream("test", "UNUSED_URL_VAR", "http://svc")
+    up._client = httpx.Client(transport=httpx.MockTransport(handler), base_url="http://svc")
+    with pytest.raises(HTTPException) as e:
+        up.json("POST", "/users", json={"email": "a@example.com"})
+    assert e.value.status_code == 503
+    assert len(created) == 1
+
+
+@pytest.mark.parametrize(("method", "calls_expected"), [("GET", 2), ("PUT", 1), ("POST", 1)])
+def test_ambiguous_failure_retried_only_for_read_only_methods(
+    method: str, calls_expected: int
+) -> None:
+    up, calls = _flaky([httpx.RemoteProtocolError("connection closed")])
+    try:
+        up.json(method, "/x", json={} if method != "GET" else None)
+    except Exception:
+        pass
+    assert len(calls) == calls_expected
 
 
 def test_second_connection_failure_gives_503() -> None:

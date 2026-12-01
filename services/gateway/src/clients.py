@@ -14,10 +14,22 @@ LIMITS = httpx.Limits(keepalive_expiry=2.0)
 """Drop idle connections quickly: during a rollout an old keep-alive connection can still
 point at a pod that is shutting down."""
 
-RETRYABLE = (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError, httpx.PoolTimeout)
-"""Failures where the request never reached a handler (no connection, or the server closed
-an idle keep-alive connection before reading it), so one retry on a fresh connection is
-safe even for POST. Read timeouts are NOT retried: the request may have been processed."""
+NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+"""No connection was made, so the request was never sent: one retry is safe for any method."""
+
+AMBIGUOUS = (httpx.RemoteProtocolError,)
+"""The connection broke without a valid response. The upstream may or may not have run the
+handler (e.g. it created a user, then failed while responding), so these are retried only
+for read-only methods. Read timeouts are never retried."""
+
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+"""Read-only methods. PUT is deliberately excluded: PUT /profile bumps profile_version."""
+
+
+def _retryable(exc: httpx.HTTPError, method: str) -> bool:
+    if isinstance(exc, NOT_SENT):
+        return True
+    return isinstance(exc, AMBIGUOUS) and method.upper() in SAFE_METHODS
 
 
 def _base(var: str, default: str) -> str:
@@ -43,11 +55,9 @@ class Upstream:
         for attempt in (1, 2):
             try:
                 return self.client.request(method, path, **kw)
-            except RETRYABLE as exc:
-                if attempt == 2:
-                    raise HTTPException(status_code=503, detail=f"{self.name} unavailable") from exc
             except httpx.HTTPError as exc:
-                raise HTTPException(status_code=503, detail=f"{self.name} unavailable") from exc
+                if attempt == 2 or not _retryable(exc, method):
+                    raise HTTPException(status_code=503, detail=f"{self.name} unavailable") from exc
         raise AssertionError("unreachable")
 
     def json(self, method: str, path: str, ok: tuple[int, ...] = (200, 201), **kw: Any) -> Any:

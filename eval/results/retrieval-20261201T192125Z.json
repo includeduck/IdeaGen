@@ -1,0 +1,26 @@
+{
+  "vector": {
+    "recall@5": 0.32,
+    "mrr@10": 0.717,
+    "hit@1": 0.5,
+    "queries": 10
+  },
+  "keyword": {
+    "recall@5": 0.277,
+    "mrr@10": 0.57,
+    "hit@1": 0.4,
+    "queries": 10
+  },
+  "hybrid": {
+    "recall@5": 0.49,
+    "mrr@10": 0.783,
+    "hit@1": 0.6,
+    "queries": 10
+  },
+  "hybrid+rerank": {
+    "recall@5": 0.563,
+    "mrr@10": 0.833,
+    "hit@1": 0.7,
+    "queries": 10
+  }
+}

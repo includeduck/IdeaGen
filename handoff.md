@@ -168,3 +168,64 @@ Also test every gate pass/fail, each threshold edge (exactly 70.0 → GO, 69.99 
 ## 9. When stuck
 
 Message Wasay, or open a GitHub issue labelled `question` and keep going on something else. A blocked hour costs more than a quick question this week.
+
+---
+
+## Day 4/5 coordination questions and status (2026-12-02)
+
+Wasay, please reply here before we change shared schemas, fixtures, M11 thresholds, or endpoint behavior:
+
+1. **KB data:** Where is the verified full KB export (cards and chunks), with its snapshot date/hash and record counts? The current repository contains no export, JSONL dataset, or dataset files. Please also provide the selected verdict-tuning idea IDs so the M10t split can prove they never enter training.
+2. **Scorer/recorded fixtures:** Is M9's scorer service or a recorded-response fixture available on your active branch? Please identify the invalid scorer JSON contract and expected retry/fallback behavior. The current main has no scorer parser integration to test.
+3. **Challenge semantics:** Confirm `/check` support semantics and the expected M3/M12 path for challenge. The frozen gateway schema has `ChallengeRequest`/`ChallengeResponse`, but main still returns 501 for `/ideas/{id}/challenge`; no endpoint semantics are being guessed here.
+4. **What-if/compare integration:** Main currently returns 501 for `/ideas/{id}/whatif` and `/compare`. Please confirm when the M3/gateway implementations and real API responses are available; UI work can use schema-aligned mocks meanwhile.
+5. **Tuning labels and conflict exercise:** Please share the mutually agreed idea/profile label template and independently labeled tuning-set file for Day 5. Confirm the exact shared threshold file and coordinated edit sequence before the planned conflict exercise; no threshold file is being changed meanwhile.
+6. **Model access:** Is there an approved hosted scoring endpoint/credential or Colab/Kaggle runtime for Rayyan? No model credentials or artifact are present in the repository; secrets must not be sent in this file.
+
+Repository check: latest `origin/main` is `a27b892` (PR #27); PR #24 is merged. The feature work is starting from this main revision. No open repository PRs were returned by the connected GitHub search at this check.
+
+---
+
+## Day 4/5 execution log (2026-12-02)
+
+### Branch and ownership check
+
+- Started from `origin/main` at `a27b892` on `feat/rayyan-day4-day5`; the previous PR #24 is merged. At the initial review check, GitHub returned no open PRs awaiting Rayyan's review. Recent main commits #26/#27 only touched Wasay-owned deployment/gateway work; no concurrent UI or M10t branch was visible in fetched remote branches. The gateway's challenge/what-if/compare stubs remain 501.
+- Confirmed Rayyan ownership from `docs/IMPLEMENTATION_PLAN.md` §2.2: UI, M10t, M11, M12, and GitHub Actions. No shared schemas, gateway, model-serving, deployment, thresholds, or scoring-service files were edited.
+
+### Day 4 changes
+
+- `jobs/finetune/prepare_dataset.py`: added explicit Section 10 verdict-tuning idea-ID input; excludes those IDs from train/test; audits train/test idea overlap and tuning-set overlap; records counts and IDs in the manifest; acceptance mode now requires an explicit tuning-ID file.
+- `jobs/finetune/tests/test_prepare_dataset.py` and `jobs/finetune/tests/fixtures/invalid_scorer_response.txt`: tests for idea-grouped split, tuning-ID exclusion, tuning list parsing, full synthetic acceptance coverage, and rejection of a recorded malformed scorer response. Synthetic examples are validator unit-test input only, not dataset records or acceptance evidence.
+- UI what-if/apply and claim challenge: `services/ui/src/api/client.ts`, `services/ui/src/components/VerdictCard.tsx`, `services/ui/src/pages/VerdictPage.tsx`, `services/ui/src/mocks/handlers.ts`, and `services/ui/src/pages/VerdictPage.test.tsx`.
+- Added `services/ui/src/pages/ValidatePage.tsx` and its test for U5 idea submission and clarifying questions against the frozen API/SSE contract.
+- Existing tests cover M5 tool timeout, M4 empty HN feeds, and M5 poisoned-page fixtures. The malformed-score test validates persisted scorer output in M10t; the M9 runtime retry/fallback path cannot be tested because its service/response contract is not present and is Wasay-owned.
+
+### Day 5 changes
+
+- Added U9 history/version list and six-dimension compare pages: `services/ui/src/pages/IdeasPage.tsx`, `services/ui/src/pages/IdeaHistoryPage.tsx`, `services/ui/src/pages/ComparePage.tsx`, and corresponding tests.
+- Updated `services/ui/src/App.tsx`, `services/ui/src/App.css`, `services/ui/src/api/client.ts`, `services/ui/src/mocks/handlers.ts`, and `services/ui/src/test/setup.ts` for routes, accessible states, schema-shaped fixtures and test cleanup. U10 renders an explicit no-guess explanation and the missing-evidence list on the verdict card.
+- Extended `.github/workflows/pr-checks.yml` to lint/typecheck `jobs/`, install M12's pinned requirements, and run the confirmed M12/M10t tests. No retrieval threshold/baseline was invented; no deployment/manifest job or shared threshold edit was added.
+- Added this log entry to `docs/ai-usage-log.md`.
+
+### Evidence and unavailable work
+
+- Python: 74 passed across schemas, verdict, tools, scouts, critic, rubrics and M10t (11 dependency deprecation warnings). `ruff check`, `ruff format --check`, strict mypy across 33 source files, and `python -m idea_schemas.export --check` passed.
+- UI: 17 tests passed in 8 files; TypeScript typecheck, Vite production build and oxlint passed.
+- Profile/Postgres tests were attempted locally but stalled against the default local database; stopped without a pass/fail result. GitHub Actions provides its own pgvector service.
+- Repository scan found no verified KB export, labeled JSONL, Section 10 tuning set, scorer artifact, fine-tuned model, or model weights. Therefore accepted real examples = 0, hand-checked real labels = 0, and no real split was generated. The dataset acceptance audit and leakage check against Wasay’s actual tuning IDs remain blocked until he supplies both files.
+- No hosted-model credentials or connected Colab/Kaggle runtime were provided in the workspace. Training was not run; no training settings, metrics, artifact or release are claimed.
+- Day 5 base/fine-tuned/hosted comparison has no eligible held-out records, fine-tuned artifact, or confirmed hosted endpoint, so no metrics were measured. Independent/reconciled Section 10 labels and M11 tuning values are also absent; M11 thresholds remain unchanged. The planned shared threshold conflict exercise was not run pending Wasay’s file/value coordination.
+- New branch CI has not run yet; PR #24's earlier green run is not evidence for this branch. The workflow will run after this branch is published for review.
+
+### Waiting for Wasay
+
+Questions above remain unanswered. Needed to complete blocked acceptance: provide the verified KB export with record count/hash; the Section 10 tuning idea IDs and independent labeling template; scorer invalid-JSON retry/fallback response fixture; confirmed M12 claim-support semantics and challenge route readiness; current model/hosted endpoint and authorized training runtime; and the planned shared threshold conflict sequence. UI mocks are schema-aligned, but real challenge, what-if, and compare integration cannot pass until gateway implementations replace the current 501 stubs.
+
+### Next actions
+
+1. Wasay supplies the verified export, tuning IDs/labels and scorer/M12 integration answers; rerun M10t coverage/leakage acceptance and produce real held-out metrics only from the checked data.
+2. Run authorized LoRA/QLoRA on Colab/Kaggle only after eligible training data and session access exist; record actual settings and logs.
+3. Integrate and test UI flows against the gateway once challenge, what-if and compare endpoints are implemented.
+4. Coordinate Day 5 M11 threshold edits/conflict exercise with Wasay; do not alter shared thresholds until both edits are agreed.
+5. Review the new branch Actions run and collect only actual green/failing evidence; no screenshots or failed-run claims were generated here.

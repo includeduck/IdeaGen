@@ -1,0 +1,38 @@
+# Secrets
+.env
+*.env
+!.env.example
+*.pem
+kubeconfig*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# Models and data (use release assets / snapshots, not git)
+*.gguf
+*.safetensors
+*.bin
+models/
+data/raw/
+
+# Runtime
+traces/*.jsonl
+*.log
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

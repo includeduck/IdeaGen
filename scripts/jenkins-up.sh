@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../jenkins"
 if [ ! -f .env ]; then
   pw=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)
-  printf 'JENKINS_ADMIN_PASSWORD=%s\n' "$pw" > .env
+  # JENKINS_BRANCH: the branch the pipeline job builds (main; set another to test a branch).
+  printf 'JENKINS_ADMIN_PASSWORD=%s\nJENKINS_BRANCH=main\n' "$pw" > .env
   echo "created jenkins/.env (admin password; git-ignored)"
 fi
 # Cluster credentials for Jenkins: k3d kubeconfig pointed at the in-network API address.

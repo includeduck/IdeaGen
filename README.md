@@ -21,3 +21,15 @@ An interactive multi-agent system that helps a student pick a project: it collec
 ## Running the system
 
 To be written as services land. Target: a new person starts everything with a short list of commands.
+
+## Local development (so far)
+
+```powershell
+copy .env.example .env                      # fill in values; never commit .env
+docker compose --profile lite up -d         # Postgres + pgvector only (8 GB machines)
+docker compose --profile full up -d         # Postgres + Redis
+bash scripts/cluster-up.sh                  # k3d cluster "ideagen" with Calico + namespace idea-validator
+```
+
+Cluster details: one server + one agent, Ingress on http://localhost:8081, local registry at `localhost:5050`.
+Calico replaces flannel so NetworkPolicy is enforced (checked: a deny-egress policy blocks `curl https://example.com`).

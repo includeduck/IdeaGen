@@ -216,7 +216,7 @@ Repository check: latest `origin/main` is `a27b892` (PR #27); PR #24 is merged. 
 - Repository scan found no verified KB export, labeled JSONL, Section 10 tuning set, scorer artifact, fine-tuned model, or model weights. Therefore accepted real examples = 0, hand-checked real labels = 0, and no real split was generated. The dataset acceptance audit and leakage check against Wasay’s actual tuning IDs remain blocked until he supplies both files.
 - No hosted-model credentials or connected Colab/Kaggle runtime were provided in the workspace. Training was not run; no training settings, metrics, artifact or release are claimed.
 - Day 5 base/fine-tuned/hosted comparison has no eligible held-out records, fine-tuned artifact, or confirmed hosted endpoint, so no metrics were measured. Independent/reconciled Section 10 labels and M11 tuning values are also absent; M11 thresholds remain unchanged. The planned shared threshold conflict exercise was not run pending Wasay’s file/value coordination.
-- New branch CI has not run yet; PR #24's earlier green run is not evidence for this branch. The workflow will run after this branch is published for review.
+- PR #28 (`feat/rayyan-day4-day5`) triggered workflow run `46726523806` on the initial head `69cbf2e`. Contracts and lint passed; the UI job exposed a race in `ValidatePage.test.tsx` where the test read the EventSource before the React effect created it. Added a `waitFor` for EventSource initialization. Local rerun: 8 UI test files / 17 tests passed, `npm run typecheck` passed and `npm run lint` passed. The corrected head still needs a new GitHub Actions run; the initial failure is not a green check.
 
 ### Waiting for Wasay
 
@@ -228,4 +228,9 @@ Questions above remain unanswered. Needed to complete blocked acceptance: provid
 2. Run authorized LoRA/QLoRA on Colab/Kaggle only after eligible training data and session access exist; record actual settings and logs.
 3. Integrate and test UI flows against the gateway once challenge, what-if and compare endpoints are implemented.
 4. Coordinate Day 5 M11 threshold edits/conflict exercise with Wasay; do not alter shared thresholds until both edits are agreed.
-5. Review the new branch Actions run and collect only actual green/failing evidence; no screenshots or failed-run claims were generated here.
+5. Review the corrected PR #28 Actions run and collect only actual green/failing evidence; no screenshots or failed-run claims were generated here.
+
+### CI follow-up
+
+- `services/ui/src/pages/ValidatePage.test.tsx`: wait for the progress-stream `EventSource` after the validation result link appears, eliminating the effect scheduling race seen in the first GitHub Actions run.
+- First GitHub Actions run: `46726523806`; `contracts` and `lint` passed, `ui` failed on the race above. The first run's backend `test` job result must be checked separately. Corrected commit and subsequent run status will be recorded after push.

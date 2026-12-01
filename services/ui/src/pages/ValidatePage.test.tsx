@@ -25,6 +25,7 @@ describe('ValidatePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start validation' }))
 
     expect(await screen.findByRole('link', { name: 'Open validation result' })).toHaveAttribute('href', '/runs/run_90')
+    await waitFor(() => expect(FakeEventSource.latest).toBeDefined())
     expect(FakeEventSource.latest.url.pathname).toBe('/api/runs/run_90/events')
     const questionEvent: RunEvent = {
       run_id: 'run_90', seq: 50, type: 'question', ts: '2026-12-02T09:00:00Z',

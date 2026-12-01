@@ -1,0 +1,99 @@
+name: pr-checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: schemas/pyproject.toml
+      - run: python -m pip install -e "schemas[dev]"
+      - run: python -m pip install -r requirements.txt
+        working-directory: services/verdict
+      - run: python -m pip install -r requirements.txt
+        working-directory: services/tools
+      - run: ruff check schemas services rubrics
+      - run: ruff format --check schemas services rubrics
+      - run: >-
+          mypy --config-file schemas/pyproject.toml schemas/src services/verdict/src
+          services/tools/src services/scouts/src
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16
+        env:
+          POSTGRES_USER: ideagen
+          POSTGRES_PASSWORD: ideagen-dev
+          POSTGRES_DB: ideagen
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ideagen -d ideagen"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_ADMIN_URL: postgresql+psycopg://ideagen:ideagen-dev@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: schemas/pyproject.toml
+      - run: python -m pip install -e "schemas[dev]"
+      - run: python -m pip install -r requirements.txt
+        working-directory: services/verdict
+      - run: python -m pip install -r requirements.txt
+        working-directory: services/tools
+      - run: python -m pip install -e services/scouts
+      - run: python -m pip install -r services/profile/requirements.txt
+      - run: python -m pytest schemas services/verdict services/tools services/scouts rubrics/tests -q
+      - run: python -m pytest tests -q
+        working-directory: services/profile
+
+  contracts:
+    name: contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: schemas/pyproject.toml
+      - run: python -m pip install -e "schemas[dev]"
+      - run: python -m idea_schemas.export --check
+
+  ui:
+    name: ui
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: services/ui/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --run

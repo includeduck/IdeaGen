@@ -1,0 +1,25 @@
+dimension: risk
+version: 1
+scale: 0-5
+anchors:
+  0: A confirmed legal, privacy, or safety blocker prevents the proposed product from operating.
+  1: Severe legal, privacy, safety, or platform dependency risks remain without mitigations.
+  2: Material risks are present and mitigations are incomplete or unverified.
+  3: Identified risks are manageable, but some mitigations or dependencies need validation.
+  4: No known blocker remains; material risks have concrete and credible mitigations.
+  5: No material legal, privacy, safety, or platform dependency concern is evidenced.
+features: [risk_flags, platform_dependency]
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - input: The core design depends on unlawful data collection with no compliant alternative.
+    expected: {score: 0, evidence_ids: ["card_risk0#c0"]}
+  - input: Sensitive data handling and platform access risks are severe and unmitigated.
+    expected: {score: 1, evidence_ids: ["card_risk1#c0"]}
+  - input: A major privacy concern has a proposed control that has not been tested.
+    expected: {score: 2, evidence_ids: ["card_risk2#c0"]}
+  - input: No blocker is found, but a key platform dependency still needs validation.
+    expected: {score: 3, evidence_ids: ["card_risk3#c0"]}
+  - input: Risks have specific mitigations and public sources support the plan.
+    expected: {score: 4, evidence_ids: ["card_risk4#c0"]}
+  - input: Evidence shows no material blocker or unresolved dependency for the scoped product.
+    expected: {score: 5, evidence_ids: ["card_risk5#c0"]}

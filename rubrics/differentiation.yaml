@@ -1,0 +1,25 @@
+dimension: differentiation
+version: 1
+scale: 0-5
+anchors:
+  0: The proposal is a same-user clone with no meaningful capability or workflow difference.
+  1: Differences are cosmetic and do not change the user outcome.
+  2: A small feature difference exists, but evidence does not show that users need it.
+  3: A specific unmet need is supported by evidence, with a plausible product difference.
+  4: A clear, evidence-backed gap serves a defined group poorly served by existing products.
+  5: Multiple independent sources validate a substantial unserved gap and a distinct solution approach.
+features: [gap_count, max_feature_overlap]
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - input: The proposal copies an existing product's core features for the same audience.
+    expected: {score: 0, evidence_ids: ["card_diff0#c0"]}
+  - input: The only change is color and branding; user outcomes are unchanged.
+    expected: {score: 1, evidence_ids: ["card_diff1#c0"]}
+  - input: One extra feature is proposed, but no source validates its importance.
+    expected: {score: 2, evidence_ids: ["card_diff2#c0"]}
+  - input: Evidence identifies a recurring gap and the proposal targets it directly.
+    expected: {score: 3, evidence_ids: ["card_diff3#c0"]}
+  - input: Several sources describe a segment whose workflow existing products miss.
+    expected: {score: 4, evidence_ids: ["card_diff4#c0"]}
+  - input: Independent sources validate a substantial gap and a distinct solution with clear user benefit.
+    expected: {score: 5, evidence_ids: ["card_diff5#c0"]}

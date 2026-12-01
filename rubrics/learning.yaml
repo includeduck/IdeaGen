@@ -1,0 +1,25 @@
+dimension: learning
+version: 1
+scale: 0-5
+anchors:
+  0: The project adds no relevant skills or portfolio evidence for the student's stated goal.
+  1: Little new learning is expected and the result is difficult to demonstrate.
+  2: Some learning is possible, but it is weakly connected to the goal or hard to show.
+  3: The project teaches at least one relevant skill and can produce a demonstrable result.
+  4: Several desired skills are practiced and the outcome can be clearly shown to reviewers.
+  5: The project strongly advances the stated goal through multiple demonstrable, relevant skills.
+features: [skill_novelty, interest_match]
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - input: The work repeats known tasks and creates no portfolio artifact relevant to the goal.
+    expected: {score: 0, evidence_ids: ["card_learn0#c0"]}
+  - input: One familiar task is practiced and the outcome is not demonstrable.
+    expected: {score: 1, evidence_ids: ["card_learn1#c0"]}
+  - input: A useful skill may be learned, but it is not a priority in the profile.
+    expected: {score: 2, evidence_ids: ["card_learn2#c0"]}
+  - input: The project exercises a stated skill and yields a working prototype.
+    expected: {score: 3, evidence_ids: ["card_learn3#c0"]}
+  - input: Multiple target skills are practiced and the working result is easy to demonstrate.
+    expected: {score: 4, evidence_ids: ["card_learn4#c0"]}
+  - input: The scoped project substantially advances the stated goal with a polished, evidence-backed portfolio artifact.
+    expected: {score: 5, evidence_ids: ["card_learn5#c0"]}

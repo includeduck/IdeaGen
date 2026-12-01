@@ -1,4 +1,6 @@
-import type { Verdict } from '../api/types'
+import { useState } from 'react'
+import { applyWhatIf, challengeClaim } from '../api/client'
+import type { Dimension, Verdict } from '../api/types'
 
 const gateLabels: Record<string, string> = {
   evidence: 'Evidence',
@@ -20,8 +22,59 @@ function titleCase(value: string): string {
   return value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
-export function VerdictCard({ verdict }: { verdict: Verdict }) {
+export function VerdictCard({
+  verdict,
+  onVerdictChange,
+  onWhatIfCreated,
+}: {
+  verdict: Verdict
+  onVerdictChange?: (value: Verdict) => void
+  onWhatIfCreated?: (runId: string) => void
+}) {
   const insufficient = verdict.verdict === 'INSUFFICIENT_EVIDENCE'
+  const [pendingChallenge, setPendingChallenge] = useState<string | null>(null)
+  const [pendingSuggestion, setPendingSuggestion] = useState<number | null>(null)
+  const [actionMessage, setActionMessage] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  async function submitChallenge(dimension: string, claim: string) {
+    setPendingChallenge(dimension)
+    setActionError(null)
+    setActionMessage(null)
+    try {
+      const response = await challengeClaim(verdict.idea_id, {
+        version: verdict.version,
+        dimension: dimension as Dimension,
+        claim,
+      })
+      onVerdictChange?.(response.verdict)
+      setActionMessage(
+        `Challenge ${response.outcome}: ${response.reason}${response.evidence_ids?.length ? ` Evidence: ${response.evidence_ids.join(', ')}` : ''}`,
+      )
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'Could not check this challenge.')
+    } finally {
+      setPendingChallenge(null)
+    }
+  }
+
+  async function applySuggestion(index: number) {
+    setPendingSuggestion(index)
+    setActionError(null)
+    setActionMessage(null)
+    try {
+      const created = await applyWhatIf(verdict.idea_id, {
+        version: verdict.version,
+        suggestion_index: index,
+      })
+      setActionMessage(`Version ${verdict.version + 1} run created: ${created.run_id}`)
+      onWhatIfCreated?.(created.run_id)
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'Could not apply this change.')
+    } finally {
+      setPendingSuggestion(null)
+    }
+  }
 
   return (
     <article className="verdict-card" aria-labelledby="verdict-title">
@@ -54,6 +107,7 @@ export function VerdictCard({ verdict }: { verdict: Verdict }) {
       {insufficient && verdict.missing && verdict.missing.length > 0 && (
         <section className="missing-panel" aria-labelledby="missing-title">
           <h2 id="missing-title">What is missing</h2>
+          <p>This verdict is not scored because the available evidence is insufficient. The system has not guessed a score.</p>
           <ul>{verdict.missing.map((item) => <li key={item}>{item}</li>)}</ul>
         </section>
       )}
@@ -102,6 +156,16 @@ export function VerdictCard({ verdict }: { verdict: Verdict }) {
                   Evidence: {item.evidence_ids?.length ? item.evidence_ids.join(', ') : 'none'}
                 </span>
               </div>
+              {item.score !== null && item.reason && (
+                <button
+                  className="secondary-button"
+                  type="button"
+                  disabled={pendingChallenge !== null}
+                  onClick={() => void submitChallenge(item.dimension, item.reason ?? '')}
+                >
+                  {pendingChallenge === item.dimension ? 'Checking claim…' : 'Challenge this claim'}
+                </button>
+              )}
             </article>
           ))}
         </div>
@@ -137,14 +201,27 @@ export function VerdictCard({ verdict }: { verdict: Verdict }) {
             {verdict.what_would_make_go.map((suggestion) => (
               <li key={suggestion.change}>
                 <span>{suggestion.change}</span>
-                {typeof suggestion.new_score === 'number' && (
-                  <strong>{suggestion.new_score.toFixed(2)} · {suggestion.new_stability ?? 'Unconfirmed'}</strong>
-                )}
+                <div className="suggestion-action">
+                  {typeof suggestion.new_score === 'number' && (
+                    <strong>{suggestion.new_score.toFixed(2)} · {suggestion.new_stability ?? 'Unconfirmed'}</strong>
+                  )}
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    disabled={pendingSuggestion !== null}
+                    onClick={() => void applySuggestion(verdict.what_would_make_go!.indexOf(suggestion))}
+                  >
+                    {pendingSuggestion === verdict.what_would_make_go!.indexOf(suggestion) ? 'Applying…' : `Apply as version ${verdict.version + 1}`}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      {actionError && <p className="form-message" role="alert">{actionError}</p>}
+      {actionMessage && <p className="form-message" role="status">{actionMessage}</p>}
 
       {Object.keys(verdict.weights).length > 0 && (
         <details className="weights-panel">

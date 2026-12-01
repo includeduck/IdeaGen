@@ -5,6 +5,10 @@ import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
 import { VerdictPage } from './pages/VerdictPage'
 import { DiscoverPage } from './pages/DiscoverPage'
+import { ComparePage } from './pages/ComparePage'
+import { IdeaHistoryPage } from './pages/IdeaHistoryPage'
+import { IdeasPage } from './pages/IdeasPage'
+import { ValidatePage } from './pages/ValidatePage'
 import './App.css'
 
 function UnauthorizedRedirect() {
@@ -30,7 +34,10 @@ function Shell() {
           <nav aria-label="Main navigation">
             <Link to="/profile">Profile</Link>
             <Link to="/discover">Discover</Link>
+            <Link to="/validate">Validate</Link>
             <Link to="/runs/run_90">Verdict</Link>
+            <Link to="/ideas">History</Link>
+            <Link to="/compare">Compare</Link>
             <Link to="/login">Sign in</Link>
           </nav>
         </header>
@@ -38,10 +45,14 @@ function Shell() {
           <Routes>
             <Route path="/" element={<Navigate to="/discover" replace />} />
             <Route path="/discover" element={<DiscoverPage />} />
+            <Route path="/validate" element={<ValidatePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/runs/:id" element={<VerdictPage />} />
+            <Route path="/ideas" element={<IdeasPage />} />
+            <Route path="/ideas/:id" element={<IdeaHistoryPage />} />
+            <Route path="/compare" element={<ComparePage />} />
             <Route path="*" element={<p className="notice">Page not found.</p>} />
           </Routes>
         </main>

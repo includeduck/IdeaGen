@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '../test/server'
 import { VerdictPage } from './VerdictPage'
 
 describe('VerdictPage', () => {
@@ -27,5 +30,54 @@ describe('VerdictPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'What is missing' })).toBeInTheDocument()
     expect(screen.getByText('INSUFFICIENT_EVIDENCE')).toBeInTheDocument()
+    expect(screen.getByText(/has not guessed a score/i)).toBeInTheDocument()
+  })
+
+  it('applies a suggested change and opens the successfully created new version', async () => {
+    const user = userEvent.setup()
+    window.__CONFIG__ = { apiBaseUrl: '' }
+    render(
+      <MemoryRouter initialEntries={['/runs/run_90']}>
+        <Routes><Route path="/runs/:id" element={<VerdictPage />} /></Routes>
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Apply as version 2' }))
+
+    expect(await screen.findByText(/idea_5 · v2/)).toBeInTheDocument()
+    expect(screen.getByText('73.50 / 100')).toBeInTheDocument()
+  })
+
+  it('does not claim a new version when applying a what-if fails', async () => {
+    const user = userEvent.setup()
+    server.use(http.post('*/ideas/:id/whatif', () => HttpResponse.json({ error: 'failed' }, { status: 503 })))
+    window.__CONFIG__ = { apiBaseUrl: '' }
+    render(
+      <MemoryRouter initialEntries={['/runs/run_90']}>
+        <Routes><Route path="/runs/:id" element={<VerdictPage />} /></Routes>
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Apply as version 2' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Request failed (503)')
+    expect(screen.getByText(/idea_5 · v1/)).toBeInTheDocument()
+    expect(screen.queryByText(/idea_5 · v2/)).not.toBeInTheDocument()
+  })
+
+  it('submits a claim challenge and renders the returned verdict and evidence decision', async () => {
+    const user = userEvent.setup()
+    window.__CONFIG__ = { apiBaseUrl: '' }
+    render(
+      <MemoryRouter initialEntries={['/runs/run_90']}>
+        <Routes><Route path="/runs/:id" element={<VerdictPage />} /></Routes>
+      </MemoryRouter>,
+    )
+
+    await user.click((await screen.findAllByRole('button', { name: 'Challenge this claim' }))[0])
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/Challenge removed/i)
+    expect(screen.getByText('PIVOT')).toBeInTheDocument()
+    expect(screen.getByText(/idea_5 · v2/)).toBeInTheDocument()
   })
 })

@@ -1,0 +1,23 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/Ready.json",
+  "additionalProperties": false,
+  "description": "``GET /ready``: the service can serve now (e.g. its database is reachable).",
+  "properties": {
+    "checks": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "title": "Checks",
+      "type": "object"
+    },
+    "ready": {
+      "title": "Ready",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ready"
+  ],
+  "title": "Ready",
+  "type": "object"
+}

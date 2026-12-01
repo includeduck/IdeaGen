@@ -1,0 +1,40 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/BudgetCheckRequest.json",
+  "additionalProperties": false,
+  "description": "``POST /budget/check`` on M12: does the next step need the user's approval (U4)?",
+  "properties": {
+    "action": {
+      "title": "Action",
+      "type": "string"
+    },
+    "budget_usd": {
+      "minimum": 0.0,
+      "title": "Budget Usd",
+      "type": "number"
+    },
+    "next_step_estimate_usd": {
+      "minimum": 0.0,
+      "title": "Next Step Estimate Usd",
+      "type": "number"
+    },
+    "run_id": {
+      "pattern": "^run_[A-Za-z0-9]+$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "spent_usd": {
+      "minimum": 0.0,
+      "title": "Spent Usd",
+      "type": "number"
+    }
+  },
+  "required": [
+    "run_id",
+    "spent_usd",
+    "next_step_estimate_usd",
+    "budget_usd",
+    "action"
+  ],
+  "title": "BudgetCheckRequest",
+  "type": "object"
+}

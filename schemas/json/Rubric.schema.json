@@ -1,0 +1,87 @@
+{
+  "$defs": {
+    "Dimension": {
+      "description": "The six scored dimensions (brief §5.1). Higher is always better for the student.",
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "RubricExample": {
+      "additionalProperties": false,
+      "properties": {
+        "expected": {
+          "additionalProperties": true,
+          "title": "Expected",
+          "type": "object"
+        },
+        "input": {
+          "title": "Input",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input",
+        "expected"
+      ],
+      "title": "RubricExample",
+      "type": "object"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/Rubric.json",
+  "additionalProperties": false,
+  "properties": {
+    "anchors": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Anchors",
+      "type": "object"
+    },
+    "dimension": {
+      "$ref": "#/$defs/Dimension"
+    },
+    "examples": {
+      "items": {
+        "$ref": "#/$defs/RubricExample"
+      },
+      "title": "Examples",
+      "type": "array"
+    },
+    "features": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Features",
+      "type": "array"
+    },
+    "output_schema": {
+      "default": "score, confidence, evidence_ids, reason",
+      "title": "Output Schema",
+      "type": "string"
+    },
+    "scale": {
+      "default": "0-5",
+      "title": "Scale",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "dimension",
+    "version",
+    "anchors"
+  ],
+  "title": "Rubric",
+  "type": "object"
+}

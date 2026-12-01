@@ -1,0 +1,90 @@
+{
+  "$defs": {
+    "ChatMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "title": "ChatMessage",
+      "type": "object"
+    },
+    "Dimension": {
+      "description": "The six scored dimensions (brief §5.1). Higher is always better for the student.",
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "Role": {
+      "enum": [
+        "system",
+        "user",
+        "assistant"
+      ],
+      "title": "Role",
+      "type": "string"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/TrainingExample.json",
+  "additionalProperties": false,
+  "description": "One JSONL line. ``messages`` is what the trainer sees; the rest is bookkeeping that\nis stripped before training.",
+  "properties": {
+    "dimension": {
+      "$ref": "#/$defs/Dimension"
+    },
+    "hand_checked": {
+      "default": false,
+      "title": "Hand Checked",
+      "type": "boolean"
+    },
+    "idea_id": {
+      "pattern": "^idea_[A-Za-z0-9]+$",
+      "title": "Idea Id",
+      "type": "string"
+    },
+    "labelled_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Labelled By"
+    },
+    "messages": {
+      "items": {
+        "$ref": "#/$defs/ChatMessage"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Messages",
+      "type": "array"
+    }
+  },
+  "required": [
+    "messages",
+    "idea_id",
+    "dimension"
+  ],
+  "title": "TrainingExample",
+  "type": "object"
+}

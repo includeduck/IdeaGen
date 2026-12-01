@@ -1,0 +1,27 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/DiscoverRequest.json",
+  "additionalProperties": false,
+  "properties": {
+    "count": {
+      "default": 5,
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Count",
+      "type": "integer"
+    },
+    "niche": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Niche"
+    }
+  },
+  "title": "DiscoverRequest",
+  "type": "object"
+}

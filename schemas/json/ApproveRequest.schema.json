@@ -1,0 +1,20 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/ApproveRequest.json",
+  "additionalProperties": false,
+  "properties": {
+    "approval_id": {
+      "title": "Approval Id",
+      "type": "string"
+    },
+    "approve": {
+      "title": "Approve",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "approval_id",
+    "approve"
+  ],
+  "title": "ApproveRequest",
+  "type": "object"
+}

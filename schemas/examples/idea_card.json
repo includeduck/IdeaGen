@@ -1,0 +1,18 @@
+{
+  "customer": "University students",
+  "fetched_at": "2026-12-01T09:00:00Z",
+  "funding_usd": null,
+  "id": "card_8f21",
+  "name": "ExampleApp",
+  "niche_tags": [
+    "edtech",
+    "study-tools"
+  ],
+  "problem": "Students lose time re-watching lectures to find one explanation",
+  "published_at": "2026-03-02",
+  "source": "hackernews",
+  "stage": "launched",
+  "summary": "Turns lecture recordings into searchable flashcards",
+  "text": "ExampleApp turns lecture recordings into flashcards. Users say export is slow.",
+  "url": "https://news.ycombinator.com/item?id=1"
+}

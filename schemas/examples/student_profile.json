@@ -1,0 +1,16 @@
+{
+  "compute": "laptop",
+  "goal": "portfolio",
+  "hours_per_week": 10.0,
+  "interests": [
+    "education"
+  ],
+  "profile_version": 1,
+  "skills": [
+    "python",
+    "react"
+  ],
+  "team_size": 2,
+  "user_id": "u_12",
+  "weeks_available": 12
+}

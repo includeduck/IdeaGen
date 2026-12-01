@@ -1,0 +1,232 @@
+{
+  "$defs": {
+    "ChallengeConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence_penalty": {
+          "default": 0.1,
+          "minimum": 0.0,
+          "title": "Confidence Penalty",
+          "type": "number"
+        },
+        "max_score_penalty": {
+          "default": 1.0,
+          "minimum": 0.0,
+          "title": "Max Score Penalty",
+          "type": "number"
+        },
+        "score_penalty": {
+          "default": 0.5,
+          "minimum": 0.0,
+          "title": "Score Penalty",
+          "type": "number"
+        }
+      },
+      "title": "ChallengeConfig",
+      "type": "object"
+    },
+    "ConfidenceConfig": {
+      "additionalProperties": false,
+      "description": "confidence = dim_weight * mean(dim conf) + source_weight * min(1, sources / saturation)",
+      "properties": {
+        "dim_weight": {
+          "default": 0.7,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Dim Weight",
+          "type": "number"
+        },
+        "min_confidence": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Confidence",
+          "type": "number"
+        },
+        "source_saturation": {
+          "default": 5,
+          "minimum": 1,
+          "title": "Source Saturation",
+          "type": "integer"
+        },
+        "source_weight": {
+          "default": 0.3,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Source Weight",
+          "type": "number"
+        }
+      },
+      "title": "ConfidenceConfig",
+      "type": "object"
+    },
+    "Dimension": {
+      "description": "The six scored dimensions (brief §5.1). Higher is always better for the student.",
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "GateConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "duplicate_min_differentiation": {
+          "default": 3.0,
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Duplicate Min Differentiation",
+          "type": "number"
+        },
+        "min_platforms": {
+          "default": 2,
+          "minimum": 1,
+          "title": "Min Platforms",
+          "type": "integer"
+        },
+        "min_sources": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Min Sources",
+          "type": "integer"
+        }
+      },
+      "title": "GateConfig",
+      "type": "object"
+    },
+    "Goal": {
+      "enum": [
+        "startup",
+        "portfolio",
+        "course_project"
+      ],
+      "title": "Goal",
+      "type": "string"
+    },
+    "SensitivityConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "score_shift": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Score Shift",
+          "type": "number"
+        },
+        "weight_shift": {
+          "default": 0.2,
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Weight Shift",
+          "type": "number"
+        }
+      },
+      "title": "SensitivityConfig",
+      "type": "object"
+    },
+    "Thresholds": {
+      "additionalProperties": false,
+      "properties": {
+        "T_go": {
+          "default": 70.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "T Go",
+          "type": "number"
+        },
+        "T_no": {
+          "default": 50.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "T No",
+          "type": "number"
+        },
+        "floor": {
+          "default": 1.5,
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Floor",
+          "type": "number"
+        }
+      },
+      "title": "Thresholds",
+      "type": "object"
+    },
+    "WhatIfConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "max_suggestions": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Max Suggestions",
+          "type": "integer"
+        },
+        "step": {
+          "default": 0.5,
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Step",
+          "type": "number"
+        }
+      },
+      "title": "WhatIfConfig",
+      "type": "object"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/VerdictConfig.json",
+  "additionalProperties": false,
+  "description": "Everything M11 needs besides the request. Lives in ``config/verdict.yaml`` and the\n``verdict-config`` ConfigMap. Any change is a new ``version`` and a new evaluation.",
+  "properties": {
+    "challenge": {
+      "$ref": "#/$defs/ChallengeConfig"
+    },
+    "confidence": {
+      "$ref": "#/$defs/ConfidenceConfig"
+    },
+    "gates": {
+      "$ref": "#/$defs/GateConfig"
+    },
+    "sensitivity": {
+      "$ref": "#/$defs/SensitivityConfig"
+    },
+    "thresholds": {
+      "$ref": "#/$defs/Thresholds"
+    },
+    "version": {
+      "pattern": "^[a-z0-9_]+@v\\d+$",
+      "title": "Version",
+      "type": "string"
+    },
+    "weights": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "propertyNames": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "type": "object"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/Goal"
+      },
+      "title": "Weights",
+      "type": "object"
+    },
+    "whatif": {
+      "$ref": "#/$defs/WhatIfConfig"
+    }
+  },
+  "required": [
+    "version",
+    "weights"
+  ],
+  "title": "VerdictConfig",
+  "type": "object"
+}

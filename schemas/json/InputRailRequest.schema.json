@@ -1,0 +1,29 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/InputRailRequest.json",
+  "additionalProperties": false,
+  "description": "``POST /rail/input`` on M12: screen user text before any agent sees it.",
+  "properties": {
+    "run_id": {
+      "anyOf": [
+        {
+          "pattern": "^run_[A-Za-z0-9]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "title": "InputRailRequest",
+  "type": "object"
+}

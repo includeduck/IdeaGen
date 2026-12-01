@@ -1,0 +1,60 @@
+{
+  "a": {
+    "idea_id": "idea_5",
+    "score": 70.5,
+    "title": "Lecture flashcards v1",
+    "verdict": "GO",
+    "version": 1
+  },
+  "b": {
+    "idea_id": "idea_5",
+    "score": 73.5,
+    "title": "Lecture flashcards v2",
+    "verdict": "GO",
+    "version": 2
+  },
+  "rows": [
+    {
+      "a_confidence": 0.7,
+      "a_score": 3.5,
+      "b_confidence": 0.7,
+      "b_score": 3.5,
+      "dimension": "demand_pain"
+    },
+    {
+      "a_confidence": 0.6,
+      "a_score": 2.0,
+      "b_confidence": 0.6,
+      "b_score": 3.0,
+      "dimension": "competition"
+    },
+    {
+      "a_confidence": 0.65,
+      "a_score": 3.0,
+      "b_confidence": 0.65,
+      "b_score": 3.0,
+      "dimension": "differentiation"
+    },
+    {
+      "a_confidence": 0.8,
+      "a_score": 4.0,
+      "b_confidence": 0.8,
+      "b_score": 4.0,
+      "dimension": "feasibility"
+    },
+    {
+      "a_confidence": 0.75,
+      "a_score": 3.5,
+      "b_confidence": 0.75,
+      "b_score": 3.5,
+      "dimension": "risk"
+    },
+    {
+      "a_confidence": 0.85,
+      "a_score": 4.5,
+      "b_confidence": 0.85,
+      "b_score": 4.5,
+      "dimension": "learning"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "$defs": {
+    "Source": {
+      "description": "Public platforms the scouts collect from (M4). At least 3 must be used.",
+      "enum": [
+        "hackernews",
+        "github",
+        "yc",
+        "producthunt",
+        "reddit"
+      ],
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/FetchRequest.json",
+  "additionalProperties": false,
+  "description": "``POST /fetch`` on M5: the only way any pod reaches the internet.",
+  "properties": {
+    "max_bytes": {
+      "default": 1000000,
+      "exclusiveMinimum": 0,
+      "maximum": 5000000,
+      "title": "Max Bytes",
+      "type": "integer"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "pattern": "^run_[A-Za-z0-9]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "url": {
+      "format": "uri",
+      "maxLength": 2083,
+      "minLength": 1,
+      "title": "Url",
+      "type": "string"
+    },
+    "use_cache": {
+      "default": true,
+      "title": "Use Cache",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "url",
+    "source"
+  ],
+  "title": "FetchRequest",
+  "type": "object"
+}

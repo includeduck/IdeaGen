@@ -1,0 +1,26 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/Health.json",
+  "additionalProperties": false,
+  "description": "``GET /health``: the process is alive.",
+  "properties": {
+    "service": {
+      "title": "Service",
+      "type": "string"
+    },
+    "status": {
+      "default": "ok",
+      "title": "Status",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "service",
+    "version"
+  ],
+  "title": "Health",
+  "type": "object"
+}

@@ -1,0 +1,35 @@
+{
+  "$defs": {
+    "RunStatus": {
+      "enum": [
+        "queued",
+        "running",
+        "waiting_for_answer",
+        "waiting_for_approval",
+        "done",
+        "failed",
+        "stopped_budget"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/RunCreated.json",
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "pattern": "^run_[A-Za-z0-9]+$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/RunStatus",
+      "default": "queued"
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "RunCreated",
+  "type": "object"
+}

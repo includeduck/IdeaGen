@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "idea-schemas"
+version = "1.0.0"
+description = "Shared data contracts (Pydantic v2 + JSON Schema) for every IdeaGen module"
+requires-python = ">=3.12"
+dependencies = ["pydantic==2.14.4", "email-validator==2.4.0", "PyYAML==6.0.4"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "ruff==0.17.6", "mypy==2.4.1", "types-PyYAML==6.0.12.20261122"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+idea_schemas = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N"]
+ignore = ["N815"]  # T_go / T_no keep the spelling used in the project brief
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]

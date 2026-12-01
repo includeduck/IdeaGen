@@ -1,0 +1,21 @@
+{
+  "$id": "https://ideagen/schemas/1.0.0/ErrorBody.json",
+  "additionalProperties": false,
+  "description": "Body of every non-2xx response, in every service.",
+  "properties": {
+    "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+    },
+    "error": {
+      "title": "Error",
+      "type": "string"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "ErrorBody",
+  "type": "object"
+}

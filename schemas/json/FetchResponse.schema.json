@@ -1,0 +1,107 @@
+{
+  "$defs": {
+    "FetchBlockReason": {
+      "enum": [
+        "domain_not_allowed",
+        "robots_disallowed",
+        "rate_limited",
+        "too_large",
+        "upstream_error",
+        "timeout"
+      ],
+      "title": "FetchBlockReason",
+      "type": "string"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/FetchResponse.json",
+  "additionalProperties": false,
+  "properties": {
+    "blocked": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FetchBlockReason"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "content_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Content Type"
+    },
+    "fetched_at": {
+      "format": "date-time",
+      "title": "Fetched At",
+      "type": "string"
+    },
+    "from_cache": {
+      "default": false,
+      "title": "From Cache",
+      "type": "boolean"
+    },
+    "ok": {
+      "title": "Ok",
+      "type": "boolean"
+    },
+    "removed_instructions": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Removed Instructions",
+      "type": "integer"
+    },
+    "retry_after_s": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retry After S"
+    },
+    "status_code": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Status Code"
+    },
+    "text": {
+      "default": "",
+      "title": "Text",
+      "type": "string"
+    },
+    "url": {
+      "format": "uri",
+      "maxLength": 2083,
+      "minLength": 1,
+      "title": "Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "url",
+    "ok",
+    "fetched_at"
+  ],
+  "title": "FetchResponse",
+  "type": "object"
+}

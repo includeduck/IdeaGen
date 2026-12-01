@@ -1,0 +1,347 @@
+{
+  "$defs": {
+    "AcceptedObjection": {
+      "additionalProperties": false,
+      "description": "A Skeptic objection the Critic (M12) accepted as evidence-backed.",
+      "properties": {
+        "claim": {
+          "title": "Claim",
+          "type": "string"
+        },
+        "dimension": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^card_[A-Za-z0-9]+#c\\d+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dimension",
+        "claim",
+        "evidence_ids"
+      ],
+      "title": "AcceptedObjection",
+      "type": "object"
+    },
+    "Compute": {
+      "enum": [
+        "laptop",
+        "free_gpu",
+        "paid"
+      ],
+      "title": "Compute",
+      "type": "string"
+    },
+    "Dimension": {
+      "description": "The six scored dimensions (brief §5.1). Higher is always better for the student.",
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "DimensionScore": {
+      "additionalProperties": false,
+      "properties": {
+        "abstain_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Abstain Reason"
+        },
+        "abstained": {
+          "default": false,
+          "title": "Abstained",
+          "type": "boolean"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "dimension": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^card_[A-Za-z0-9]+#c\\d+$",
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "features": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Numbers computed in code from the KB",
+          "title": "Features",
+          "type": "object"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "rubric_version": {
+          "pattern": "^[a-z0-9_]+@v\\d+$",
+          "title": "Rubric Version",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 5.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Score"
+        }
+      },
+      "required": [
+        "dimension",
+        "score",
+        "confidence",
+        "rubric_version",
+        "model"
+      ],
+      "title": "DimensionScore",
+      "type": "object"
+    },
+    "GateInputs": {
+      "additionalProperties": false,
+      "description": "Facts the gates need, gathered by M3 from M6/M9 before calling M11.",
+      "properties": {
+        "duplicate_evidence_ids": {
+          "items": {
+            "pattern": "^card_[A-Za-z0-9]+#c\\d+$",
+            "type": "string"
+          },
+          "title": "Duplicate Evidence Ids",
+          "type": "array"
+        },
+        "duplicate_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Existing product with the same core features for the same user",
+          "title": "Duplicate Of"
+        },
+        "estimated_build_hours": {
+          "minimum": 0.0,
+          "title": "Estimated Build Hours",
+          "type": "number"
+        },
+        "n_platforms": {
+          "description": "Distinct platforms among them",
+          "minimum": 0,
+          "title": "N Platforms",
+          "type": "integer"
+        },
+        "n_sources": {
+          "description": "Independent sources (distinct cards)",
+          "minimum": 0,
+          "title": "N Sources",
+          "type": "integer"
+        },
+        "risk_blockers": {
+          "description": "Legal or safety blockers; any entry fails the gate",
+          "items": {
+            "type": "string"
+          },
+          "title": "Risk Blockers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "n_sources",
+        "n_platforms",
+        "estimated_build_hours"
+      ],
+      "title": "GateInputs",
+      "type": "object"
+    },
+    "Goal": {
+      "enum": [
+        "startup",
+        "portfolio",
+        "course_project"
+      ],
+      "title": "Goal",
+      "type": "string"
+    },
+    "StudentProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "compute": {
+          "$ref": "#/$defs/Compute",
+          "default": "laptop"
+        },
+        "goal": {
+          "$ref": "#/$defs/Goal"
+        },
+        "hours_per_week": {
+          "exclusiveMinimum": 0,
+          "maximum": 168,
+          "title": "Hours Per Week",
+          "type": "number"
+        },
+        "interests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Interests",
+          "type": "array"
+        },
+        "profile_version": {
+          "default": 1,
+          "description": "Bumped on every edit; part of every cache key (M2)",
+          "minimum": 1,
+          "title": "Profile Version",
+          "type": "integer"
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "team_size": {
+          "default": 1,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Team Size",
+          "type": "integer"
+        },
+        "user_id": {
+          "pattern": "^u_[A-Za-z0-9]+$",
+          "title": "User Id",
+          "type": "string"
+        },
+        "weeks_available": {
+          "exclusiveMinimum": 0,
+          "maximum": 104,
+          "title": "Weeks Available",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "user_id",
+        "hours_per_week",
+        "weeks_available",
+        "goal"
+      ],
+      "title": "StudentProfile",
+      "type": "object"
+    }
+  },
+  "$id": "https://ideagen/schemas/1.0.0/VerdictRequest.json",
+  "additionalProperties": false,
+  "description": "``POST /verdict`` on M11.",
+  "properties": {
+    "accepted_objections": {
+      "items": {
+        "$ref": "#/$defs/AcceptedObjection"
+      },
+      "title": "Accepted Objections",
+      "type": "array"
+    },
+    "gate_inputs": {
+      "$ref": "#/$defs/GateInputs"
+    },
+    "idea_id": {
+      "pattern": "^idea_[A-Za-z0-9]+$",
+      "title": "Idea Id",
+      "type": "string"
+    },
+    "profile": {
+      "$ref": "#/$defs/StudentProfile"
+    },
+    "rubrics_version": {
+      "default": "r1",
+      "title": "Rubrics Version",
+      "type": "string"
+    },
+    "run_id": {
+      "pattern": "^run_[A-Za-z0-9]+$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "scores": {
+      "items": {
+        "$ref": "#/$defs/DimensionScore"
+      },
+      "maxItems": 6,
+      "minItems": 6,
+      "title": "Scores",
+      "type": "array"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "weights_override": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Weights Override"
+    }
+  },
+  "required": [
+    "idea_id",
+    "version",
+    "run_id",
+    "profile",
+    "scores",
+    "gate_inputs"
+  ],
+  "title": "VerdictRequest",
+  "type": "object"
+}

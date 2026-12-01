@@ -1,4 +1,4 @@
-import type { ProfileUpdate, Run, StudentProfile, TokenResponse } from './types'
+import type { AnswerRequest, ApproveRequest, DiscoverRequest, ProfileUpdate, Run, RunCreated, RunEvent, StudentProfile, TokenResponse } from './types'
 
 function apiUrl(path: string): URL {
   const base = window.__CONFIG__?.apiBaseUrl || window.location.origin
@@ -40,4 +40,43 @@ export function saveProfile(update: ProfileUpdate): Promise<StudentProfile> {
 
 export function getRun(id: string): Promise<Run> {
   return request(`/runs/${encodeURIComponent(id)}`)
+}
+
+export function startDiscover(input: DiscoverRequest): Promise<RunCreated> {
+  return request('/discover', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function answerQuestion(runId: string, input: AnswerRequest): Promise<Run> {
+  return request(`/runs/${encodeURIComponent(runId)}/answer`, {
+    method: 'POST', body: JSON.stringify(input),
+  })
+}
+
+export function submitApproval(runId: string, input: ApproveRequest): Promise<Run> {
+  return request(`/runs/${encodeURIComponent(runId)}/approve`, {
+    method: 'POST', body: JSON.stringify(input),
+  })
+}
+
+export function subscribeToRun(
+  runId: string,
+  onEvent: (event: RunEvent) => void,
+  onError: () => void,
+): () => void {
+  const source = new EventSource(apiUrl(`/runs/${encodeURIComponent(runId)}/events`))
+  source.onmessage = (message) => {
+    try { onEvent(JSON.parse(message.data) as RunEvent) } catch { onError() }
+  }
+  const eventTypes = [
+    'run_started', 'agent_started', 'agent_finished', 'tool_call', 'llm_call', 'decision',
+    'cache_hit', 'question', 'approval_required', 'idea_proposed', 'idea_dropped', 'verdict',
+    'error', 'run_finished',
+  ]
+  for (const type of eventTypes) {
+    source.addEventListener(type, (message) => {
+      try { onEvent(JSON.parse((message as MessageEvent).data) as RunEvent) } catch { onError() }
+    })
+  }
+  source.onerror = onError
+  return () => source.close()
 }

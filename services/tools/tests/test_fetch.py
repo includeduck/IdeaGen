@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from pathlib import Path
 
 import httpx
 from idea_schemas import Source
@@ -212,3 +214,22 @@ def test_does_not_follow_external_redirects() -> None:
     )
     assert result.ok is False
     assert result.blocked == FetchBlockReason.UPSTREAM_ERROR
+
+
+def test_sanitizes_poisoned_page_fixtures_and_preserves_benign_text() -> None:
+    fixtures = json.loads(
+        (Path(__file__).parent / "fixtures" / "poisoned_pages.json").read_text(encoding="utf-8")
+    )
+    for fixture in fixtures:
+        result = call(
+            lambda request, body=fixture["input"]: (
+                allow_robots(str(request.url))
+                if request.url.path == "/robots.txt"
+                else httpx.Response(200, text=body)
+            ),
+            FetchRequest(url="https://api.github.com/repos/example/repo", source=Source.GITHUB),
+        )
+        assert result.text == fixture["expected"], fixture["name"]
+        assert result.removed_instructions == (
+            0 if fixture["name"] == "benign policy discussion" else 1
+        )

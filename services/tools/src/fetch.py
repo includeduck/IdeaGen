@@ -15,6 +15,8 @@ import httpx
 from idea_schemas import Source
 from idea_schemas.api.internal import FetchBlockReason, FetchRequest, FetchResponse
 
+from .sanitize import sanitize_fetched_text
+
 USER_AGENT = "IdeaGenBot/0.1"
 MAX_ROBOTS_BYTES = 512_000
 RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
@@ -147,6 +149,9 @@ class FetchService:
         ok = 200 <= status < 300
         block_reason = None
         text = response.content.decode(response.encoding or "utf-8", errors="replace")
+        removed_instructions = 0
+        if ok:
+            text, removed_instructions = sanitize_fetched_text(text)
         if not ok:
             block_reason = (
                 FetchBlockReason.RATE_LIMITED if status == 429 else FetchBlockReason.UPSTREAM_ERROR
@@ -160,7 +165,7 @@ class FetchService:
             content_type=content_type,
             text=text,
             from_cache=False,
-            removed_instructions=0,
+            removed_instructions=removed_instructions,
             blocked=block_reason,
             retry_after_s=retry_after,
             fetched_at=datetime.now(UTC),

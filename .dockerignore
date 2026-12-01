@@ -16,3 +16,5 @@ jenkins
 .env
 .env.*
 !.env.example
+data
+eval

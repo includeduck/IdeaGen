@@ -1,0 +1,15 @@
+NetworkPolicy test, namespace idea-validator, 2026-12-01T18:54:08Z
+NAME                      POD-SELECTOR   AGE
+allow-dns-and-namespace   <none>         41s
+default-deny-egress       <none>         41s
+postgres-ingress          app=postgres   41s
+redis-ingress             app=redis      41s
+tools-internet-egress     app=tools      40s
+
+PASS  kb (not M5) -> https://example.com is blocked  (URLError)
+PASS  gateway (not M5) -> https://example.com is blocked  (URLError)
+PASS  tools (M5) -> https://example.com is allowed  (200)
+PASS  tools (M5) -> cluster-internal postgres:5432 is blocked  (blocked)
+PASS  gateway -> postgres:5432 is blocked (only profile/kb may connect)  (blocked)
+PASS  profile -> postgres:5432 is allowed  (open)
+PASS  gateway -> profile:8000 (in-namespace) is allowed  (open)

@@ -7,7 +7,7 @@ pipeline {
     timestamps()
     disableConcurrentBuilds()
     buildDiscarder(logRotator(numToKeepStr: '30'))
-    timeout(time: 40, unit: 'MINUTES')
+    timeout(time: 60, unit: 'MINUTES')  // cold builds (no layer cache, UI npm ci) take ~40 min
   }
   environment {
     REGISTRY = 'localhost:5050'                 // host Docker daemon pushes here

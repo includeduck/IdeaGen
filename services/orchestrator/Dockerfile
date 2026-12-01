@@ -4,7 +4,7 @@ FROM python:3.12.12-slim AS build
 WORKDIR /build
 COPY schemas/ ./schemas/
 COPY services/orchestrator/requirements.txt ./requirements.txt
-RUN sed 's#^-e ../../schemas#./schemas#' requirements.txt > req.txt  && pip install --no-cache-dir --prefix=/install -r req.txt
+RUN pip install --no-cache-dir --prefix=/install ./schemas -r requirements.txt
 
 FROM python:3.12.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1

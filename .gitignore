@@ -36,3 +36,8 @@ traces/*.jsonl
 Thumbs.db
 .idea/
 .vscode/
+
+# Local runtime files
+.deployed
+jenkins/.env
+jenkins/kubeconfig

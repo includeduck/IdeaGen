@@ -1,0 +1,19 @@
+# Non-secret settings shared by the services. Secrets (DB password, JWT secret) are created
+# by scripts/deploy.sh as the app-secrets Secret and are never committed.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  PROFILE_URL: http://profile:8000
+  ORCHESTRATOR_URL: http://orchestrator:8000
+  VERDICT_URL: http://verdict:8000
+  TOOLS_URL: http://tools:8000
+  KB_URL: http://kb:8000
+  CRITIC_URL: http://critic:8000
+  AGENTOPS_URL: http://agentops:8000
+  SCORER_URL: http://scorer:8000
+  REDIS_URL: redis://redis:6379/0
+  VERDICT_CONFIG_PATH: /config/verdict.yaml
+  RUN_BUDGET_USD: "0.15"
+  RUBRICS_VERSION: r1

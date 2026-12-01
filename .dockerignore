@@ -1,0 +1,18 @@
+# Build context is the repo root (images need schemas/). Keep it small.
+.git
+.github
+.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/node_modules
+**/dist
+**/tests
+docs
+k8s
+jenkins
+*.pdf
+.env
+.env.*
+!.env.example

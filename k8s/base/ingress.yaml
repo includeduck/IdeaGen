@@ -1,0 +1,24 @@
+# Single entry point. /api/* goes to the gateway with the /api prefix stripped.
+# The UI will be served at / once its image exists.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-api
+spec:
+  stripPrefix:
+    prefixes: ["/api"]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ideagen
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: idea-validator-strip-api@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: gateway, port: { name: http } } }

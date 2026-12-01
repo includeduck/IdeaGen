@@ -46,6 +46,9 @@ def health() -> Health:
 @app.get("/ready", response_model=Ready)
 def ready(request: Request) -> Ready:
     loaded = getattr(request.app.state, "verdict_config", None) is not None
+    if not loaded:
+        detail = getattr(request.app.state, "config_error", None) or "configuration is not loaded"
+        raise HTTPException(status_code=503, detail=detail)
     return Ready(
         ready=loaded,
         checks={"verdict_config": loaded},

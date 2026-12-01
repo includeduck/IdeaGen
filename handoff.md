@@ -169,10 +169,30 @@ Also test every gate pass/fail, each threshold edge (exactly 70.0 → GO, 69.99 
 
 Message Wasay, or open a GitHub issue labelled `question` and keep going on something else. A blocked hour costs more than a quick question this week.
 
-## Rayyan's audit and implementation updates
+## Person 2 current handoff (2026-12-02)
 
-- **2026-12-01 — Initial audit:** Prepared `PERSON_2_IMPLEMENTATION_PLAN.md` and six daily prompts in `Prompts/`. Initial audit found no scaffold or contracts; questions were recorded without contacting Wasay directly.
-- **2026-12-01 — Day 1:** Added an internal M11 gate/weighted-score/threshold core and 17 tests on Python 3.14.7 (`python -m unittest discover -s tests/verdict -v` and `python -m compileall -q services/verdict tests/verdict` passed). This first increment predates the frozen schema and must be adapted to `idea_schemas`; it defines no wire contract.
-- **2026-12-01 — Wasay changes observed:** PR #2 (`schemas@v1`) and PR #21 (scaffold) were already merged when reviewed. PR #22 was merged into `chore/scaffold`; replacement PR #23 for M2 was reviewed and merged to `main`. Rayyan's review of #23 noted lint/offline Alembic passed; database tests were skipped locally because PostgreSQL is unavailable, while Wasay's PR reports nine tests passing against Compose Postgres.
-- **2026-12-01 — Day 2 start:** The frozen `idea-schemas` package, `config/verdict.yaml`, source/API contracts and agreed paths are now available. Continue on `feat/rayyan-day2`; implement only Person 2-owned modules. No P2 implementation PR has been pushed yet.
+### Completed on `feat/rayyan-day2`
 
+- M11 is implemented under `services/verdict/src/` with schema-backed endpoints, deterministic gates/scoring, challenge penalties, confidence/abstention, sensitivity, what-if, and `/ready` returning 503 when the configured verdict file cannot load. Tests include the worked example and missing-config readiness.
+- M5 fetch service is under `services/tools/`; M4 HN/GitHub/YC adapters are under `services/scouts/` and call only M5. Rubric drafts are under `rubrics/`; UI routes, runtime API configuration, schema-generated types, MSW examples, and verdict UI are under `services/ui/`.
+- PR workflow is `.github/workflows/pr-checks.yml`, including the requested pgvector service and admin database URL. Rayyan planning prompts were moved to `docs/rayyan/`.
+
+### Local evidence
+
+- M11/M5/M4/rubric suite: 58 passed (Python 3.14.7; 8 dependency deprecation warnings). Profile suite: 9 skipped because no local PostgreSQL service was available; CI config starts the required pgvector service.
+- Ruff check passed; Ruff format check reports 51 files formatted; strict mypy passed across 26 source files; schema export check passed.
+- UI TypeScript check, lint, all 7 tests, and production build passed.
+- GitHub Actions has not run until the PR is opened.
+
+### Decisions and blockers for Wasay
+
+- Please confirm the M5 host/path allow-list, per-host request interval, and robots/cache TTL choices against the intended ingestion policy.
+- Rubric `features` arrays are empty until M9 feature identifiers are provided/reviewed.
+- Frozen `Run.verdict.scores[].evidence_ids` exposes identifiers but no URL or evidence retrieval endpoint. The UI currently renders IDs as references. Please specify the schema/API route that resolves these to evidence URLs before link behavior is added.
+- No schema, endpoint, deployment, or Wasay-owned backend files were changed.
+
+### Next actions
+
+1. Commit and push the reviewed changes on `feat/rayyan-day2` only.
+2. Open a PR against `main` with `Closes #16`; Wasay reviews and merges.
+3. Resolve the policy, rubric feature, and evidence-link questions above before expanding those behaviors.

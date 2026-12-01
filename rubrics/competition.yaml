@@ -1,0 +1,25 @@
+dimension: competition
+version: 1
+scale: 0-5
+anchors:
+  0: Several entrenched products already solve the same core job for the same users.
+  1: Many strong direct competitors have mature products and established users.
+  2: Multiple direct competitors exist; their reach or quality leaves only a narrow opening.
+  3: A few credible competitors exist, while evidence shows at least one reachable opening.
+  4: Few direct competitors serve the target segment, and current alternatives are limited.
+  5: No credible direct competitor is evidenced for the same core job and target users.
+features: []
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - input: Evidence lists several mature products with the same users and core workflow.
+    expected: {score: 0, evidence_ids: [card_8f21#c2]}
+  - input: Many well-funded competitors cover nearly all stated needs.
+    expected: {score: 1, evidence_ids: [card_8f21#c2]}
+  - input: Several direct products exist and the gap is small or unverified.
+    expected: {score: 2, evidence_ids: [card_8f21#c2]}
+  - input: A few direct products exist, but sources identify an underserved user group.
+    expected: {score: 3, evidence_ids: [card_8f21#c2]}
+  - input: Only weak alternatives appear for the specified segment.
+    expected: {score: 4, evidence_ids: [card_8f21#c2]}
+  - input: A broad search finds no credible same-job competitor for the target users.
+    expected: {score: 5, evidence_ids: [card_8f21#c2]}

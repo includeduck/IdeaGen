@@ -46,6 +46,6 @@ def test_whatif_endpoint_recomputes_verdict(monkeypatch) -> None:
 def test_bad_config_marks_service_not_ready_and_refuses_decision(monkeypatch) -> None:
     monkeypatch.setenv("VERDICT_CONFIG_PATH", str(ROOT / "missing-verdict.yaml"))
     with TestClient(app) as client:
-        assert client.get("/ready").json()["ready"] is False
+        assert client.get("/ready").status_code == 503
         response = client.post("/verdict", json=VERDICT_REQUEST.model_dump(mode="json"))
     assert response.status_code == 503

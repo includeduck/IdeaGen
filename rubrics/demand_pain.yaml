@@ -1,0 +1,25 @@
+dimension: demand_pain
+version: 1
+scale: 0-5
+anchors:
+  0: No public evidence shows that the target user has this problem.
+  1: One weak, old, or anecdotal mention; recurrence is not established.
+  2: A few mentions show the problem, but they are scattered or lack recent evidence.
+  3: Multiple independent mentions show a recurring problem, with limited evidence of growth.
+  4: Recent independent sources on more than one platform show a strong recurring problem.
+  5: At least five independent sources on two or more platforms show the same recurring problem and recent growth.
+features: []
+output_schema: score, confidence, evidence_ids, reason
+examples:
+  - input: No source mentions the target users' problem.
+    expected: {score: 0, evidence_ids: [card_8f21#c2]}
+  - input: One old forum post briefly mentions the problem without follow-up.
+    expected: {score: 1, evidence_ids: [card_8f21#c2]}
+  - input: Two independent posts mention the issue, but both are old and narrow.
+    expected: {score: 2, evidence_ids: [card_8f21#c2]}
+  - input: Several independent users report the issue, but recency or frequency is unclear.
+    expected: {score: 3, evidence_ids: [card_8f21#c2]}
+  - input: Recent reports on two platforms describe recurring lost time from the issue.
+    expected: {score: 4, evidence_ids: [card_8f21#c2]}
+  - input: Many recent independent reports across platforms describe the same recurring problem, with mentions increasing.
+    expected: {score: 5, evidence_ids: [card_8f21#c2]}

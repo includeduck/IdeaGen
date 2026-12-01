@@ -7,7 +7,7 @@
 ## Evidence and requirement labels
 
 - **Assignment requirement** means an explicit requirement in `Project.pdf` or `Project_Guide.pdf`.
-- **Pair plan** means the latest ownership or schedule decision in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md), merged through PR #1 on 2026-12-01.
+- **Pair plan** means the latest ownership or schedule decision in [`docs/IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md), merged through PR #1 on 2026-12-01.
 - **Repository fact** means something observed in the current checkout or GitHub repository.
 - **Planning detail** means an implementation or verification suggestion derived from those sources, not an additional assignment requirement.
 
@@ -21,7 +21,7 @@ The assignment lists U1–U10 user flows and module requirements in `Project.pdf
 
 ## Assignment requirement-to-owner map
 
-The initial audit found all implementation rows not started in the observed checkout. During the later Day 1 session, the M11 internal core and its tests were added; the shared contract, CI workflow and UI scaffold remain pending. See [`handoff.md`](handoff.md) for the latest status. This does not rule out Person 1's unpushed work. Owners come from the latest pair plan. “Verify” names the evidence needed for completion.
+The initial audit found all implementation rows not started in the observed checkout. During the later Day 1 session, the M11 internal core and its tests were added; the shared contract, CI workflow and UI scaffold remain pending. See [`handoff.md`](../../handoff.md) for the latest status. This does not rule out Person 1's unpushed work. Owners come from the latest pair plan. “Verify” names the evidence needed for completion.
 
 | Requirement and evidence | Owner | Status / remaining work | Dependency or integration | Completion verification |
 |---|---|---|---|---|
@@ -71,11 +71,11 @@ These are explicit assignment criteria, not new features:
 
 ## Repository and coordination audit
 
-- Repository: [`README.md`](README.md) identifies IdeaGen and the two students. [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) is the latest detailed ownership source and fixes the six-day schedule to 1–6 Dec 2026.
+- Repository: [`README.md`](../../README.md) identifies IdeaGen and the two students. [`docs/IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) is the latest detailed ownership source and fixes the six-day schedule to 1–6 Dec 2026.
 - Current checkout is clean at audit start on `main`, commit `15d4c16` (merge PR #1), tracking `origin/main`. Remote `origin` is `https://github.com/includeduck/IdeaGen.git`.
 - GitHub inspection: public repository `includeduck/IdeaGen`; PR #1, “docs(plan): compress timeline to 6 Dec deadline,” is merged and authored by Muhammad Wasay Tariq. No issues were listed. No source-code PRs or implementation commits are present in the available history. No other remote branches were listed locally beyond `main` and the merged PR branch ref.
-- At the initial audit, tracked project files were `README.md`, the two PDFs, `docs/IMPLEMENTATION_PLAN.md`, and `docs/ai-usage-log.md`; no services, jobs, schemas, rubrics, CI workflow, tests, or handoff existed. The Day 1 execution subsequently added only the isolated M11 core and tests; see [`handoff.md`](handoff.md). This repository state does not rule out Person 1's unpushed or external work.
-- [`docs/ai-usage-log.md`](docs/ai-usage-log.md) contains an existing entry saying Claude Code drafted the initial plan. Preserve it; do not overwrite another member's note.
+- At the initial audit, tracked project files were `README.md`, the two PDFs, `docs/IMPLEMENTATION_PLAN.md`, and `docs/ai-usage-log.md`; no services, jobs, schemas, rubrics, CI workflow, tests, or handoff existed. The Day 1 execution subsequently added only the isolated M11 core and tests; see [`handoff.md`](../../handoff.md). This repository state does not rule out Person 1's unpushed or external work.
+- [`docs/ai-usage-log.md`](../../docs/ai-usage-log.md) contains an existing entry saying Claude Code drafted the initial plan. Preserve it; do not overwrite another member's note.
 - New work is on branch `docs/person-2-audit-plan`; no commit or push has been made.
 
 ## Confirmed ownership and scope boundary
@@ -105,7 +105,7 @@ Status is based on the checked-out files as of 2026-12-01. Dependencies on Perso
 | Human-labeled verdict set | Not started | Shared: each labels independently, then reconcile differences; keep identities and decisions truthful. | Need agreement on set format and review method. Verify labels are never fed to training and confusion matrices can be reproduced. |
 | Report, records, screenshots, contribution table | Not started | Rayyan prepares only own module sections/evidence, own AI-log entries and assigned decision records/screenshots; both sign authentic contribution table; Wasay assembles. | Requires integrated system and actual measured outputs. Do not fabricate results/screenshots. Verify report against submission checklist and Git history. |
 
-**Day 1 hold:** No approved UI scaffold/package path or frozen shared schema/API was visible during synchronization. The UI/MSW shell and shared GitHub Actions workflow are therefore **Blocked pending Wasay's response** to the interface/path questions in [`handoff.md`](handoff.md). No shared contract or workflow was guessed.
+**Day 1 hold:** No approved UI scaffold/package path or frozen shared schema/API was visible during synchronization. The UI/MSW shell and shared GitHub Actions workflow are therefore **Blocked pending Wasay's response** to the interface/path questions in [`handoff.md`](../../handoff.md). No shared contract or workflow was guessed.
 
 **Broken/correction-needed:** No owned implementation exists to classify as broken. The README's “Rayyan Hasan” short name differs from the requested full identity; use **Syed Muhammad Rayyan Hassan (24I-3000)** only where an artifact needs a name, and ask the pair to confirm report/contribution-table spelling before final submission. Do not change the existing README on this planning branch without agreement.
 
@@ -171,7 +171,7 @@ The schedule is the pair plan's allocation, not a claim that any task is complet
 
 ## Mandatory Person 1 handoffs / questions
 
-The audit created [`handoff.md`](handoff.md) as the repository's coordination channel because none existed. The following are **Pending** Person 1 response before dependent integration:
+The audit created [`handoff.md`](../../handoff.md) as the repository's coordination channel because none existed. The following are **Pending** Person 1 response before dependent integration:
 
 1. Confirm current scaffold, unpushed changes, and files/interfaces he is actively editing or reserving.
 2. Provide schema contract/tag/commit and exact M11/M5/M12/UI/SSE interfaces; identify integration branch/PR expectations.

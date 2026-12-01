@@ -85,3 +85,4 @@ def _detail(r: httpx.Response) -> Any:
 
 profile = Upstream("profile", "PROFILE_URL", "http://profile:8000")
 orchestrator = Upstream("orchestrator", "ORCHESTRATOR_URL", "http://orchestrator:8000")
+kb = Upstream("kb", "KB_URL", "http://kb:8000")

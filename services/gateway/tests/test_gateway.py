@@ -1,0 +1,217 @@
+"""Gateway tests with M2 and M3 replaced by in-memory fakes (httpx.MockTransport)."""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Iterator
+from typing import Any
+
+import httpx
+import pytest
+
+os.environ.setdefault("JWT_SECRET", "test-secret-" + "x" * 32)
+
+from fastapi.testclient import TestClient  # noqa: E402
+from idea_schemas.examples import VERDICT  # noqa: E402
+from src import clients, ratelimit  # noqa: E402
+from src.main import app  # noqa: E402
+
+T = "2026-12-02T09:00:00Z"
+
+
+class FakeM2:
+    def __init__(self) -> None:
+        self.users: dict[str, dict[str, Any]] = {}
+        self.profiles: dict[str, dict[str, Any]] = {}
+        self.runs: dict[str, dict[str, Any]] = {}
+        self.ideas: dict[str, str] = {}
+
+    def handle(self, req: httpx.Request) -> httpx.Response:
+        p, m = req.url.path, req.method
+        body = json.loads(req.content) if req.content else {}
+        if (m, p) == ("POST", "/users"):
+            if any(u["email"] == body["email"] for u in self.users.values()):
+                return httpx.Response(409, json={"detail": "email already registered"})
+            uid = f"u_{len(self.users) + 1}"
+            self.users[uid] = {"id": uid, **body}
+            return httpx.Response(201, json={"id": uid, "email": body["email"]})
+        if (m, p) == ("POST", "/users/lookup"):
+            for u in self.users.values():
+                if u["email"] == body["email"]:
+                    return httpx.Response(200, json=u)
+            return httpx.Response(404, json={"detail": "user"})
+        if p.startswith("/profiles/"):
+            uid = p.split("/")[-1]
+            if m == "PUT":
+                v = self.profiles.get(uid, {}).get("profile_version", 0) + 1
+                self.profiles[uid] = {"user_id": uid, **body, "profile_version": v}
+            if uid not in self.profiles:
+                return httpx.Response(404, json={"detail": "profile"})
+            return httpx.Response(200, json=self.profiles[uid])
+        if (m, p) == ("POST", "/ideas"):
+            iid = f"idea_{len(self.ideas) + 1}"
+            self.ideas[iid] = body["user_id"]
+            return httpx.Response(201, json={"idea_id": iid, "version": 1})
+        if p.endswith("/owner"):
+            key = p.split("/")[2]
+            owner = self.ideas.get(key) or self.runs.get(key, {}).get("user_id")
+            return httpx.Response(200 if owner else 404, json={"user_id": owner})
+        if (m, p) == ("POST", "/runs"):
+            rid = f"run_{len(self.runs) + 1}"
+            self.runs[rid] = {
+                "user_id": body["user_id"],
+                "run_id": rid,
+                "kind": "validate",
+                "status": "done",
+                "idea_id": body["idea_id"],
+                "version": 1,
+                "created_at": T,
+                "updated_at": T,
+                "budget_usd": 0.15,
+                "spent_usd": 0.0,
+                "verdict": VERDICT.model_copy(update={"run_id": rid}).model_dump(mode="json"),
+            }
+            return httpx.Response(
+                201, json={k: v for k, v in self.runs[rid].items() if k != "user_id"}
+            )
+        if m == "GET" and p.startswith("/runs/"):
+            r = self.runs[p.split("/")[2]]
+            return httpx.Response(200, json={k: v for k, v in r.items() if k != "user_id"})
+        if p == "/ready":
+            return httpx.Response(200, json={"ready": True})
+        return httpx.Response(500, json={"detail": f"unexpected {m} {p}"})
+
+
+@pytest.fixture
+def env() -> Iterator[tuple[TestClient, FakeM2, list[dict[str, Any]]]]:
+    m2, started = FakeM2(), []
+
+    def m3(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/ready":
+            return httpx.Response(200)
+        started.append(json.loads(req.content))
+        return httpx.Response(202, json={"status": "queued"})
+
+    clients.profile._client = httpx.Client(
+        transport=httpx.MockTransport(m2.handle), base_url="http://m2"
+    )
+    clients.orchestrator._client = httpx.Client(
+        transport=httpx.MockTransport(m3), base_url="http://m3"
+    )
+    ratelimit.general._buckets.clear()
+    ratelimit.runs._buckets.clear()
+    yield TestClient(app), m2, started
+    clients.profile._client = clients.orchestrator._client = None
+
+
+def _login(tc: TestClient, email: str = "a@example.com") -> dict[str, str]:
+    r = tc.post("/auth/register", json={"email": email, "password": "correct-horse"})
+    assert r.status_code == 201, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+PROFILE = {
+    "skills": ["python"],
+    "hours_per_week": 10,
+    "weeks_available": 12,
+    "team_size": 2,
+    "goal": "portfolio",
+}
+
+
+def test_register_login_and_password_is_hashed(env: Any) -> None:
+    tc, m2, _ = env
+    _login(tc)
+    stored = next(iter(m2.users.values()))["password_hash"]
+    assert stored.startswith("$argon2id$") and "correct-horse" not in stored
+    assert (
+        tc.post(
+            "/auth/login", json={"email": "a@example.com", "password": "correct-horse"}
+        ).status_code
+        == 200
+    )
+    bad = tc.post("/auth/login", json={"email": "a@example.com", "password": "wrong"})
+    assert bad.status_code == 401 and bad.json()["error"] == "unauthorized"
+    assert (
+        tc.post(
+            "/auth/register", json={"email": "a@example.com", "password": "another-pw"}
+        ).status_code
+        == 409
+    )
+
+
+def test_auth_required_and_validation(env: Any) -> None:
+    tc, _, _ = env
+    assert tc.get("/profile").status_code == 401
+    assert tc.get("/profile", headers={"Authorization": "Bearer nope"}).status_code == 401
+    assert (
+        tc.post(
+            "/auth/register", json={"email": "not-an-email", "password": "12345678"}
+        ).status_code
+        == 422
+    )
+    h = _login(tc)
+    assert tc.put("/profile", json={**PROFILE, "hours_per_week": -1}, headers=h).status_code == 422
+
+
+def test_validate_needs_profile_then_starts_run(env: Any) -> None:
+    tc, _, started = env
+    h = _login(tc)
+    body = {"title": "Lecture cards", "description": "Flashcards from my own lectures"}
+    assert tc.post("/validate", json=body, headers=h).status_code == 409
+    assert tc.put("/profile", json=PROFILE, headers=h).json()["profile_version"] == 1
+    r = tc.post("/validate", json=body, headers=h)
+    assert r.status_code == 202 and r.json()["run_id"] == "run_1"
+    assert started[0]["profile"]["goal"] == "portfolio" and started[0]["idea_id"] == "idea_1"
+    run = tc.get("/runs/run_1", headers=h).json()
+    assert run["verdict"]["score"] == 70.5
+
+
+def test_other_users_cannot_see_my_run(env: Any) -> None:
+    tc, _, _ = env
+    h = _login(tc)
+    tc.put("/profile", json=PROFILE, headers=h)
+    tc.post("/validate", json={"title": "Mine", "description": "my private idea text"}, headers=h)
+    other = _login(tc, "b@example.com")
+    assert tc.get("/runs/run_1", headers=other).status_code == 404
+
+
+def test_sse_stream_for_finished_run(env: Any) -> None:
+    tc, _, _ = env
+    h = _login(tc)
+    tc.put("/profile", json=PROFILE, headers=h)
+    tc.post("/validate", json={"title": "Mine", "description": "my private idea text"}, headers=h)
+    token = h["Authorization"].split()[1]
+    with tc.stream("GET", f"/runs/run_1/events?access_token={token}") as r:
+        text = "".join(r.iter_text())
+    kinds = [line.split(": ", 1)[1] for line in text.splitlines() if line.startswith("event: ")]
+    assert kinds == ["run_started", "decision", "verdict", "run_finished"]
+    with tc.stream("GET", "/runs/run_1/events", headers={**h, "Last-Event-ID": "1"}) as r:
+        resumed = "".join(r.iter_text())
+    assert "event: run_started" not in resumed and "event: run_finished" in resumed
+
+
+def test_run_rate_limit(env: Any) -> None:
+    tc, _, _ = env
+    h = _login(tc)
+    tc.put("/profile", json=PROFILE, headers=h)
+    body = {"title": "Rate test", "description": "checking the run rate limit"}
+    codes = [tc.post("/validate", json=body, headers=h).status_code for _ in range(5)]
+    assert codes[:3] == [202, 202, 202] and codes[3] == 429
+
+
+def test_metrics_and_not_yet_built(env: Any) -> None:
+    tc, _, _ = env
+    h = _login(tc)
+    assert tc.post("/discover", json={}, headers=h).status_code == 501
+    m = tc.get("/metrics")
+    assert m.status_code == 200 and "gateway_requests_total" in m.text
+
+
+def test_token_bucket_refills() -> None:
+    lim = ratelimit.RateLimiter(rate_per_min=60, burst=2)
+    assert lim.allow("k", now=0)[0] and lim.allow("k", now=0)[0]
+    ok, wait = lim.allow("k", now=0)
+    assert not ok and wait == pytest.approx(1.0)
+    assert lim.allow("k", now=1.0)[0]

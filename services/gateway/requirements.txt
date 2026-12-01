@@ -1,0 +1,8 @@
+# idea-schemas is installed separately: `pip install -e "schemas[dev]"` locally / in CI,
+# `pip install ./schemas` in the Dockerfile. (A relative -e path breaks when pip runs elsewhere.)
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+httpx==0.29.0
+PyJWT==2.15.1
+argon2-cffi==25.1.0
+prometheus-client==0.26.0

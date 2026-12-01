@@ -4,6 +4,7 @@ then a cross-encoder reranks the fused candidates. Every hit is a chunk with a c
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -68,8 +69,19 @@ def keyword_hits(s: Session, query: str, f: SearchFilters, n: int) -> list[Hit]:
         f"{_SELECT}, websearch_to_tsquery('english', :q) AS tq WHERE ch.tsv @@ tq{where} "
         "ORDER BY ts_rank_cd(ch.tsv, tq) DESC LIMIT :n"
     )
-    rows = s.execute(sql, {**params, "q": query, "n": n})
+    rows = s.execute(sql, {**params, "q": any_word(query), "n": n})
     return [Hit(*r) for r in rows]
+
+
+_WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#.-]*")
+
+
+def any_word(query: str) -> str:
+    """websearch_to_tsquery ANDs every word, so a natural-language question matches almost
+    nothing. Join the words with "or": a chunk matching any word is a candidate, and
+    ts_rank_cd ranks chunks that match more (and rarer) words higher."""
+    words = _WORD.findall(query)
+    return " or ".join(words) if words else query
 
 
 def rrf(*ranked: list[Hit], k: int = RRF_K) -> list[Hit]:

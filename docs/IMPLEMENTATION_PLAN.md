@@ -12,8 +12,8 @@ Source documents: [`Project.pdf`](../Project.pdf) (what to build) and [`Project_
 
 ## 1. Guiding principles
 
-1. **Contracts first.** Week 1 ends with every JSON schema (guide §2) and every endpoint (guide §3) frozen in `schemas/` as Pydantic models + exported JSON Schema. After that, both members build against the contracts and never wait on each other.
-2. **Thin end-to-end slice early.** By the end of Week 2 a stub version of every module runs on Kubernetes and a request flows UI → gateway → orchestrator → verdict engine → UI. Then each module is deepened. (Guide §12: "leaving Docker, Jenkins and Kubernetes to the last days" is the top mistake.)
+1. **Contracts first.** Day 1 (1 Dec) ends with every JSON schema (guide §2) and every endpoint (guide §3) frozen in `schemas/` as Pydantic models + exported JSON Schema. After that, both members build against the contracts and never wait on each other.
+2. **Thin end-to-end slice early.** By the end of Day 2 (2 Dec) a stub version of every module runs on Kubernetes and a request flows UI → gateway → orchestrator → verdict engine → UI. Then each module is deepened. (Guide §12: "leaving Docker, Jenkins and Kubernetes to the last days" is the top mistake.)
 3. **The 8 GB rule.** Rayyan's modules are chosen so they can be developed and tested with plain `pytest` / `npm run dev` plus at most Postgres in Docker. Anything that needs the full cluster, Jenkins, a vector store with embeddings in memory, or a local LLM sits with Wasay. Fine-tuning runs on Colab/Kaggle, so it costs no local RAM.
 4. **Mocks at every boundary.** Every service has a `fake` mode (env `FAKE_DEPS=1`) that returns recorded fixtures for its downstream calls. This is also what the behaviour tests (guide §7) need, so it is not extra work.
 5. **The LLM never decides the verdict.** Only M11 (plain code) does.
@@ -94,70 +94,84 @@ docker-compose.yml                    local dev, with a "lite" profile for 8 GB 
 
 ---
 
-## 4. Timeline
+## 4. Timeline: 1 Dec → 6 Dec 2026 (submission day)
 
-Six weeks, starting the week of 1 Dec 2026. Shift the dates if the deadline differs; keep the order.
+Six working days, Tuesday 1 Dec to Sunday 6 Dec. Each day ends with a **10-minute sync** (call or chat): what got merged, what is blocked, what changes tomorrow. Because `main` needs the other member's approval, **review each other's PRs within 2 hours** during the day; batch small PRs so review does not become the bottleneck.
 
-### Week 1: Foundations and contracts
+Long jobs run **overnight**: scouts + ingestion (night of Day 2), Colab training (night of Day 4).
+
+### Day 1 (Tue 1 Dec): Contracts and scaffold
 | Wasay | Rayyan |
 |---|---|
-| Repo scaffold, branch protection, CODEOWNERS, issue templates | `pr-checks.yml` skeleton (lint + test jobs green on an empty repo) |
-| `schemas/` package: all guide §2 models + JSON Schema export | Review and sign off the schemas (they are his contract for UI, M11, M12) |
-| docker-compose with Postgres, Redis, pgvector; `lite` profile (Postgres only) | Rubric drafts for all six dimensions |
-| k3d + Calico cluster up, namespace `idea-validator` | M11 first cut: gates + weighted score + thresholds, unit test for §5.4 worked example |
-| M2 schema + Alembic migrations | UI skeleton: routing, login page, profile form, MSW mock API from schemas |
+| Repo scaffold: `services/*` folders, CODEOWNERS, issue per module, labels | Accept repo invite; clone; Node + Python set up |
+| `schemas/` package: all guide §2 models + JSON Schema export, tag `schemas@v1` by evening | Review and approve the schemas PR (his contract for UI, M11, M12) |
+| docker-compose (Postgres + pgvector, Redis) with `lite` profile | `pr-checks.yml`: ruff + mypy + pytest jobs (then add them as required checks on `main`) |
+| k3d + Calico cluster up, namespace `idea-validator` | M11 core: 4 gates, weighted score, thresholds, floor; test reproducing the §5.4 worked example |
+| M2 Postgres schema + Alembic migrations | UI skeleton (Vite + React + TS): routes, login, profile form, MSW mock API |
 
-**Milestone M-1:** schemas frozen (`schemas@v1` tag). Any later change needs a PR approved by both.
+**End of day:** schemas frozen. Any later change needs a PR approved by both.
 
-### Week 2: Thin end-to-end slice on Kubernetes
+### Day 2 (Wed 2 Dec): Thin slice on Kubernetes + data collection starts
 | Wasay | Rayyan |
 |---|---|
-| Stub services with `/health`, `/ready` for every module; one Dockerfile per module (multi-stage, non-root, pinned) | M5 Tool Layer: allow-list, rate limit, robots.txt, cache |
-| All stubs deployed to k3d; Ingress; ConfigMaps/Secrets | M4 Hacker News scout through M5 |
-| M1 gateway: auth, `/profile`, `/validate` → M3 stub → M11 → response | M11 complete: confidence, sensitivity, BORDERLINE, what-if, ConfigMap loading, full test suite |
-| Jenkins in Docker: build + tag by SHA + push + deploy + smoke | UI verdict card (U6) against mocks |
+| Stub service (FastAPI `/health`, `/ready`) + Dockerfile (multi-stage, non-root, pinned) for every module | M5 Tool Layer: `/fetch`, allow-list, per-domain rate limit, robots.txt, cache, back-off |
+| All stubs on k3d: Deployments, Services, Ingress, ConfigMaps, Secrets | M4 scouts: Hacker News + GitHub + YC directory, all through M5, failure handling, CronJob args |
+| M1 gateway: register/login (JWT), `/profile`, `/validate` → M3 stub → M11 | M11 complete: confidence, challenge penalty, sensitivity, BORDERLINE, what-if, ConfigMap loading, full unit tests |
+| Jenkins in Docker: build + tag by SHA + push + deploy + smoke | Rubrics: six `rubrics/*.yaml` files, anchors 0–5 + example per level |
+| **Evening:** start scouts + ingestion running **overnight** toward ≥1,500 cards | UI: verdict card (U6) against mocks |
 
-**Milestone M-2:** a hard-coded idea goes UI → gateway → orchestrator → verdict engine → verdict card **on the cluster**. Jenkins deploys it after merge.
+**End of day:** a hard-coded idea goes UI → gateway → orchestrator → M11 → verdict card on the cluster; Jenkins deploys after merge.
 
-### Week 3: Data and knowledge base
+### Day 3 (Thu 3 Dec): Knowledge base + guardrails
 | Wasay | Rayyan |
 |---|---|
-| M6i ingestion: cards, dedupe, chunk, embed, index | M4 GitHub + third source scouts; CronJob args; failure handling |
-| M6 hybrid search + rerank + filters + citation ids | M5 sanitiser + poisoned-page fixtures |
-| Run scouts at scale → **≥1,500 cards from ≥3 sources**; snapshot exported | 10 retrieval queries written |
-| 10 retrieval queries; retrieval eval + baseline | Add retrieval gate + Trivy + kubeconform to `pr-checks.yml` |
-| NetworkPolicy (default-deny, only M5 egress) + test | UI: Discover chat, live progress via SSE (U2, U3) against mocks |
+| M6i: dedupe, chunk, embed, index; confirm ≥1,500 cards from ≥3 sources; export snapshot | M5 sanitiser + poisoned-page fixtures |
+| M6 hybrid search + rerank + filters + card-id citations; freshness/coverage | M12 Critic: `/check`, injection defence, input rail, approval-above-budget |
+| 10 retrieval queries; retrieval eval + baseline | 10 retrieval queries; add retrieval gate + Trivy + kubeconform to `pr-checks.yml` |
+| NetworkPolicy (default-deny, only M5 egress) + test **and screenshot** | UI: Discover chat + live progress via SSE (U2, U3), approval prompt + clarifying questions (U4, U5) |
+| **Evening:** hand the KB JSON export to Rayyan | **Evening:** M10t script builds ≥300 (idea, evidence, dimension) examples from the export; draft labels with hosted model |
 
-**Milestone M-3:** KB has ≥1,500 cards; retrieval gate runs on every PR; NetworkPolicy test screenshot taken.
+**End of day:** KB live with ≥1,500 cards; retrieval gate on every PR; M12 deployed.
 
-### Week 4: Agents and fine-tuning
+### Day 4 (Fri 4 Dec): Agents + fine-tuning
 | Wasay | Rayyan |
 |---|---|
-| M3 Validate workflow: intake, evidence, 4 parallel scorers, features, verdict, challenge, stability, card | M10t: export ≥300 examples from KB snapshot (Wasay hands over a JSON export), draft labels, **hand-check ≥60** |
-| M9 four scorers with hosted model first (fallback path) | M10t: LoRA/QLoRA training on Colab, record settings, merge, GGUF, upload release asset |
-| M7 niches, time series, gaps | M12 Critic: `/check`, input rail, approval above budget |
-| M13 tracing + budgets + replay | UI: approval prompt, clarifying questions (U4, U5) |
+| M3 Validate workflow: intake → evidence → 4 parallel scorers → features → M11 → challenge (M8 skeptic + M12) → stability → card | M10t: **hand-check ≥60** labels, split by idea 80/20 |
+| M9 four scorers on the **hosted model** (this is also the required fallback) | M10t: QLoRA on a 1B–3B model in Colab/Kaggle, record settings; **training runs overnight** |
+| M7 niches, monthly time series, gaps | UI: what-if → v2 (U7), Challenge (U8) |
+| M13 tracing (every step), budgets, replay command | Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page |
 
-**Milestone M-4:** Validate works end to end with real evidence and the hosted model.
+**End of day:** Validate works end to end on the cluster with real evidence.
 
-### Week 5: Discover, fine-tuned model, evaluation
+### Day 5 (Sat 5 Dec): Discover, model, evaluation, tuning
 | Wasay | Rayyan |
 |---|---|
-| M8 Ideator / Gap Analyst / Skeptic debate loop (≤3 rounds) + M3 Discover workflow | UI: what-if → v2, Challenge, history, compare, INSUFFICIENT EVIDENCE (U7–U10) |
-| M10 serving container with the GGUF model; measure requests/limits | Model comparison table (base / fine-tuned / hosted): MAE, within-1, valid JSON, real evidence ids, latency, cost; find one case where it did not help |
-| M13 eval harness as K8s Job + nightly Jenkins stage; drift reports; Grafana dashboard | Behaviour tests with recorded responses: invalid JSON, tool timeout, empty source, poisoned page |
-| **Both:** label the verdict-tuning set independently, resolve disagreements | |
+| **Morning (both):** label the verdict-tuning set independently (~20–30 ideas), resolve differences | |
+| M8 Ideator / Gap Analyst / Skeptic debate (≤3 rounds) + M3 Discover workflow | Merge adapter, export GGUF, upload as release asset |
+| M10 model-server container with the GGUF; measure requests/limits with `kubectl top` | Model comparison table (base / fine-tuned / hosted) + one case where it did not help |
+| M13 eval harness as K8s Job + nightly Jenkins stage; drift report; Grafana dashboard | UI: history + compare (U9), INSUFFICIENT EVIDENCE (U10); component tests |
+| Confusion matrix before → tune T_go, T_no, floor, weights → after | Apply tuned values to M11 ConfigMap + tests; **merge-conflict PR** (§6) |
+| HPA on gateway; rollout + rollback demo | Screenshots: green and failing Actions run |
 
-**Milestone M-5:** all U1–U10 work in the UI on the cluster.
+**End of day:** U1–U10 all work on the cluster. **Feature freeze at midnight.**
 
-### Week 6: Tuning, hardening, submission
+### Day 6 (Sun 6 Dec): Report and submission
 | Wasay | Rayyan |
 |---|---|
-| Run labelled set → confusion matrix → tune T_go, T_no, floor, weights (with Rayyan) → after matrix | Apply tuned values to M11 ConfigMap and tests |
-| HPA on gateway; rollout + rollback demo; all-pods screenshot | Green + failing Actions run screenshots; merge-conflict PR (see §6) |
-| Report: platform, KB, AgenticOps, orchestrator sections; assemble PDF | Report: verdict design, fine-tuning, UI, tool layer sections |
-| README "start the system in N commands" verified on a clean clone | Interface screenshots (profile, Discover, card, challenge, what-if v2, INSUFFICIENT EVIDENCE) |
-| **Both:** ≥3 decision records, AI-usage log complete, contribution table signed and checked against git history | |
+| Screenshots: protected main + PR with checks, Jenkins green/failing, all pods, rollout/rollback, trace, dashboard, drift, retrieval result | Screenshots: interface (profile, Discover, verdict card, challenge, what-if v2, INSUFFICIENT EVIDENCE), fine-tuning comparison |
+| Report: summary, architecture, KB, orchestrator/agents, AgenticOps, platform, limits; assemble PDF (≤10 pages) | Report: verdict design (gates, weights, thresholds, rubrics, confusion matrices, worked example), fine-tuning, UI, tool layer |
+| README verified on a clean clone | 1–2 decision records |
+| 1–2 decision records (≥3 total) | AI-usage log entries for his modules |
+| **Both:** contribution table filled from `git log`, signed; submit on GCR **with a few hours' margin** | |
+
+### If you fall behind (cut order)
+
+Do not cut anything the brief marks as required; cut polish instead, in this order:
+1. Grafana → a simple page reading `/metrics` (allowed by the guide).
+2. Third-party sources needing keys (Product Hunt, Reddit) → HN + GitHub + YC only (3 sources is the minimum).
+3. Fine-tuned model not ready by Day 5 noon → ship the hosted fallback, report the comparison with whatever checkpoint exists, and say so under known limits.
+4. Debate loop → 1 round instead of 3 (still "limited debate rounds").
+5. UI polish → plain styling; every U1–U10 screen must still exist.
 
 ---
 
@@ -165,23 +179,23 @@ Six weeks, starting the week of 1 Dec 2026. Shift the dates if the deadline diff
 
 | Producer → Consumer | What | Needed by | Unblock with until then |
 |---|---|---|---|
-| Wasay → Rayyan | `schemas@v1` | Week 1 end | — (do this first) |
-| Rayyan → Wasay | M11 `/verdict`, `/whatif` | Week 2 | M3 calls a stub that returns a fixed verdict |
-| Rayyan → Wasay | M5 `/fetch` + M4 scouts | Week 3 start | Wasay ingests from a one-off HN dump |
-| Wasay → Rayyan | KB JSON export (cards + chunks) | Week 4 start | Rayyan drafts the dataset script on 50 sample cards |
-| Rayyan → Wasay | GGUF model release asset | Week 5 start | M9 uses hosted model (the required fallback anyway) |
-| Wasay → Rayyan | Real SSE event stream from gateway | Week 5 | MSW mock stream from the trace schema |
-| Rayyan → Wasay | M12 `/check` | Week 4 end | Challenge step passes all claims through |
+| Wasay → Rayyan | `schemas@v1` | Day 1 evening | — (do this first) |
+| Rayyan → Wasay | M11 `/verdict`, `/whatif` | Day 2 | M3 calls a stub that returns a fixed verdict |
+| Rayyan → Wasay | M5 `/fetch` + M4 scouts | Day 2 evening (overnight scrape) | Wasay ingests from a one-off HN dump |
+| Wasay → Rayyan | KB JSON export (cards + chunks) | Day 3 evening | Rayyan drafts the dataset script on 50 sample cards |
+| Rayyan → Wasay | GGUF model release asset | Day 5 midday | M9 uses hosted model (the required fallback anyway) |
+| Wasay → Rayyan | Real SSE event stream from gateway | Day 4 | MSW mock stream from the trace schema |
+| Rayyan → Wasay | M12 `/check` | Day 3 end | Challenge step passes all claims through |
 
 ---
 
 ## 6. Git workflow
 
-- `main` is protected: no direct pushes, PR only, required status checks (all `pr-checks` jobs), 1 approving review from the other member. (Branch protection on a **private** repo needs GitHub Pro: claim it free through GitHub Student Developer Pack, or make the repo public before setting rules.)
+- `main` is protected (set up on 1 Dec, repo is public): no direct pushes, PR only, 1 approving review from the other member, stale approvals dismissed, conversations resolved, applies to admins too. Add the `pr-checks` jobs as required status checks once they have run on a first PR (Day 1).
 - One GitHub issue per task, linked from its PR (`Closes #n`). Labels: `M1` … `M14`, `wasay`, `rayyan`.
 - Branches: `feat/m11-sensitivity`, `fix/kb-dedupe-url`, `test/scouts-source-failure`.
 - Conventional commits: `feat(verdict): add duplicate gate`, `fix(kb): dedupe by url`.
-- **Planned merge conflict (screenshot needed):** in Week 6 both members branch from the same commit and edit the same lines of `config/thresholds.yaml` (Wasay sets `T_go: 72`, Rayyan sets `T_go: 68`). Rayyan merges first, Wasay resolves the conflict in his PR with the tuned value and a comment explaining it.
+- **Planned merge conflict (screenshot needed):** on Day 5 both members branch from the same commit and edit the same lines of `config/thresholds.yaml` (Wasay sets `T_go: 72`, Rayyan sets `T_go: 68`). Rayyan merges first, Wasay resolves the conflict in his PR with the tuned value and a comment explaining it.
 - Never commit secrets: `.env` is git-ignored, `.env.example` lists names only. Model weights go to a GitHub release asset, not git.
 
 ---
@@ -218,12 +232,14 @@ Docker Desktop memory limit: set to 3–4 GB in Settings → Resources (WSL2: `.
 
 | Risk | Impact | Mitigation | Owner |
 |---|---|---|---|
-| Rate limits / API keys for Product Hunt or Reddit delayed | < 3 sources | HN + GitHub + YC directory need no paid key; start Week 2 | Rayyan |
+| Rate limits / API keys for Product Hunt or Reddit delayed | < 3 sources | HN + GitHub + YC directory need no paid key; all three built on Day 2 | Rayyan |
 | Local cluster does not enforce NetworkPolicy | Required test fails | k3d with `--flannel-backend=none` + Calico from day 1 | Wasay |
 | Colab session limits during training | Fine-tuned model late | Use QLoRA on a 1B model first; Kaggle as backup; hosted fallback always works | Rayyan |
 | Wasay's machine is a single point of failure for the cluster | Demo blocked | Everything reproducible from README + manifests; keep a tested `make up` | Wasay |
 | Contribution table must match git history | Marks lost | Each member commits their own work from their own account; no squash-merging the other's commits under one name | Both |
 | Scope creep in agents | Late integration | Debate rounds, retries and budgets capped from the first version | Wasay |
+| Only 6 days to the deadline | Unfinished modules | Day-by-day plan in §4, overnight jobs, feature freeze Day 5 midnight, cut order in §4 | Both |
+| Required review slows merging | Idle waiting | Review within 2 hours; keep PRs small; daily sync | Both |
 
 ---
 

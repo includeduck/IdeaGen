@@ -4,7 +4,7 @@ FROM jenkins/jenkins:2.580.3-lts-jdk21
 USER root
 ARG KUBECTL_VERSION=v1.37.3
 RUN apt-get update \
- && apt-get install -y --no-install-recommends docker.io curl ca-certificates python3 \
+ && apt-get install -y --no-install-recommends docker-cli curl ca-certificates python3 \
  && rm -rf /var/lib/apt/lists/* \
  && curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
  && chmod +x /usr/local/bin/kubectl

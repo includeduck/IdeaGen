@@ -54,7 +54,7 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
-        - podSelector: { matchExpressions: [{ key: app, operator: In, values: [profile, kb, collect] }] }
+        - podSelector: { matchExpressions: [{ key: app, operator: In, values: [profile, kb, collect, analyst] }] }
       ports: [{ protocol: TCP, port: 5432 }]
 ---
 apiVersion: networking.k8s.io/v1

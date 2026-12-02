@@ -299,3 +299,48 @@ The closeout branch is `feat/rayyan-day6-closeout`, based on `origin/main` `791c
 7. Integrate and verify the M12 and UI flows against the real gateway and cluster, and complete remaining project-owned backend/deployment work.
 
 **Conclusion:** Rayyan's implementation contribution that is present in the repository is documented, and the final M12 guardrail slice passes its focused local tests. The Rayyan contribution package is a draft, not a completed project submission. Dataset acceptance/training, retrieval expansion and human labels, blind/tuning labels, M8 budget verification, smoke/deployment evidence, screenshots, pair-level signatures, complete report and GCR submission are not complete or not verified. Under the user's explicit instruction, all remaining project execution is now assigned to Wasay; personal Rayyan attestations, if required, must be obtained directly and cannot be signed on Rayyan's behalf.
+
+## M10t Phase 1 execution (2026-12-02)
+
+### Coverage matrix
+
+| Phase 1 item | Status | Evidence / remaining dependency |
+|---|---|---|
+| Confirm M10t ownership and scope | **Confirmed** | `docs/IMPLEMENTATION_PLAN.md` assigns M10t to Rayyan and M10 scorer serving to Wasay. No scorer, schema, M6/M9/M11 config, gateway or deployment files were edited. Read-only inspection of `origin/feat/m10-model-server` showed Wasay's work confined to scorer/model-server/deployment and evidence paths. |
+| Dataset schema, count, dimension/score coverage and human-review acceptance | **Implemented; acceptance blocked** | `jobs/finetune/prepare_dataset.py` enforces schema, >=300 rows, all six dimensions × score levels 0–5, >=60 explicitly human-checked labels, valid attribution and evidence. `data/finetune/` and M9 candidate captures are absent; zero real labeled rows are available. |
+| Idea-grouped split and no-tuning leakage | **Implemented; real audit blocked** | Deterministic idea-level split holds every human-checked idea out of train/validation; tuning IDs are excluded from all partitions. `eval/verdict/labelled_set.yaml` is present on latest `main`, but its 30 cases have null labels/attributions and no real idea IDs. Wasay must supply the real tuning idea-ID list (derived from the actual idea/card mapping) before acceptance can run. |
+| Snapshot validation | **Code/tests complete; export verified** | Snapshot files are in `data/snapshot/`; rows are validated against frozen `IdeaCard`/`EvidenceItem` schemas and referenced evidence IDs. Snapshot alone is not labeled training data. |
+| M5 hosted label drafting | **Utility implemented; execution blocked** | `jobs/finetune/draft_labels.py` consumes production-shaped M9 request captures and calls M5 only. No `TOOLS_URL`, authorized M5 endpoint, or production M9 request captures are present; no model-generated labels were created. |
+| Independent human label review | **Utility implemented; review blocked** | `jobs/finetune/review_labels.py` exports/imports review CSV and preserves reviewer attribution. No reviewers have checked labels; no human-reviewed count is claimed. |
+| Training and model-serving work | **Not in Phase 1** | No training, model artifact, scorer-serving, or deployment change was made. |
+
+### Changed files
+
+- `jobs/finetune/prepare_dataset.py`
+- `jobs/finetune/draft_labels.py`
+- `jobs/finetune/review_labels.py`
+- `jobs/finetune/README.md`
+- `jobs/finetune/tests/test_prepare_dataset.py`
+- `jobs/finetune/tests/test_draft_labels.py`
+- `docs/ai-usage-log.md`
+- This Phase 1 handoff section.
+
+The existing user-edited `docs/rayyan/Prompts/DAY_6_2026-12-06.md` was preserved and is not part of this change.
+
+### Verification
+
+- `python -m pytest schemas jobs/finetune/tests -q` — **34 passed**.
+- `ruff check jobs/finetune` — **passed**.
+- `ruff format --check jobs/finetune` — **7 files already formatted**.
+- `python -m mypy --config-file schemas/pyproject.toml jobs/finetune/prepare_dataset.py jobs/finetune/draft_labels.py jobs/finetune/review_labels.py` — **passed, 3 source files**.
+- No acceptance dataset was generated, so the >=300 / >=60 count audit, real evidence membership audit, and real leakage check remain **not run**. No real metrics or training are claimed.
+
+### Mandatory requests / next actions for Wasay
+
+1. Provide a production-shaped M9 `ScoreRequest` capture set for the exported cards, or confirm an exact, reproducible offline feature-generation method. Captures must use the current rubric feature keys and actual evidence IDs/quotes. In particular, feasibility/learning values cannot be invented.
+2. Provide the real Section 10 verdict-tuning idea IDs and the authoritative mapping to the snapshot's card IDs. The committed tuning template's cases have null labels and no idea IDs; do not treat placeholder cases as exclusion evidence.
+3. Provide an authorized M5 `TOOLS_URL` for local label drafting (M5 must have its approved provider credentials set outside the repo), and confirm source-use restrictions for persisted derivatives where required.
+4. Arrange actual independent human review of at least 60 labels. AI drafts do not count as checked labels.
+5. Once these are available, run the documented pipeline, require acceptance, inspect the generated manifest and idea intersections, then report the actual counts and hashes. Keep all Section 10 examples out of scorer training.
+
+**Phase 1 conclusion:** The owned M10t preparation, draft/review tooling, regression tests, and operator documentation are implemented and locally verified. Dataset acceptance is **not complete** because the production-shaped M9 captures, real tuning-ID mapping, authorized M5 endpoint, and human-reviewed labels are missing. These dependencies are explicitly handed to Wasay; no training or serving work was performed.

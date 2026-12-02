@@ -19,7 +19,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: ideation
-          image: ideagen-registry:5050/stub:dev
+          image: ideagen-registry:5050/ideation:dev
           ports: [{ name: http, containerPort: 8000 }]
           envFrom:
             - configMapRef: { name: app-config }

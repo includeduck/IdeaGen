@@ -49,6 +49,7 @@ jobs:
           --health-retries 5
     env:
       TEST_DATABASE_ADMIN_URL: postgresql+psycopg://ideagen:ideagen-dev@localhost:5432/postgres
+      TEST_DATABASE_REQUIRED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -68,6 +69,54 @@ jobs:
       - run: python -m pytest schemas services/verdict services/tools services/scouts services/critic/tests rubrics/tests jobs/finetune/tests --import-mode=importlib -q
       - run: python -m pytest tests -q
         working-directory: services/profile
+      - run: python -m pytest testsupport -q
+
+  services:
+    # Each service's code is a package named `src`, so their suites cannot share one pytest
+    # process: one matrix entry per service, run from its own directory.
+    name: services (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [agentops, analyst, eval, gateway, ideation, kb, orchestrator, scorer, validators]
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16
+        env:
+          POSTGRES_USER: ideagen
+          POSTGRES_PASSWORD: ideagen-dev
+          POSTGRES_DB: ideagen
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ideagen -d ideagen"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_ADMIN_URL: postgresql+psycopg://ideagen:ideagen-dev@localhost:5432/postgres
+      TEST_DATABASE_REQUIRED: "1"  # a missing database fails the run instead of skipping
+      FASTEMBED_CACHE_PATH: ${{ github.workspace }}/.fastembed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            schemas/pyproject.toml
+            services/${{ matrix.service }}/requirements*.txt
+      - if: matrix.service == 'kb'
+        uses: actions/cache@v4
+        with:
+          path: .fastembed
+          key: fastembed-${{ hashFiles('services/kb/src/ml.py', 'services/kb/requirements.txt') }}
+      - run: python -m pip install -e "schemas[dev]"
+      - run: python -m pip install -r requirements-dev.txt
+        working-directory: services/${{ matrix.service }}
+      - run: python -m pytest tests -q -rs
+        working-directory: services/${{ matrix.service }}
 
   contracts:
     name: contracts

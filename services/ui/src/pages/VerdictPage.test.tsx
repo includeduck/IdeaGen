@@ -3,6 +3,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
+import insufficientVerdictFixture from '../../../../schemas/examples/verdict_insufficient_evidence.json'
+import type { Verdict } from '../api/types'
+import { VerdictCard } from '../components/VerdictCard'
 import { server } from '../test/server'
 import { VerdictPage } from './VerdictPage'
 
@@ -31,6 +34,15 @@ describe('VerdictPage', () => {
     expect(await screen.findByRole('heading', { name: 'What is missing' })).toBeInTheDocument()
     expect(screen.getByText('INSUFFICIENT_EVIDENCE')).toBeInTheDocument()
     expect(screen.getByText(/has not guessed a score/i)).toBeInTheDocument()
+  })
+
+  it('keeps the computed score visible when confidence makes a verdict insufficient', () => {
+    const verdict = { ...insufficientVerdictFixture, score: 48.2 } as Verdict
+    render(<VerdictCard verdict={verdict} />)
+
+    expect(screen.getByText('48.20 / 100')).toBeInTheDocument()
+    expect(screen.getByText(/displayed score is provisional/i)).toBeInTheDocument()
+    expect(screen.queryByText(/not scored because/i)).not.toBeInTheDocument()
   })
 
   it('applies a suggested change and opens the successfully created new version', async () => {

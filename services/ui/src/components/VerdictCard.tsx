@@ -107,7 +107,9 @@ export function VerdictCard({
       {insufficient && verdict.missing && verdict.missing.length > 0 && (
         <section className="missing-panel" aria-labelledby="missing-title">
           <h2 id="missing-title">What is missing</h2>
-          <p>This verdict is not scored because the available evidence is insufficient. The system has not guessed a score.</p>
+          <p>{verdict.score === null
+            ? 'This verdict is not scored because the available evidence is insufficient. The system has not guessed a score.'
+            : 'The available evidence is insufficient for a confident verdict. The displayed score is provisional.'}</p>
           <ul>{verdict.missing.map((item) => <li key={item}>{item}</li>)}</ul>
         </section>
       )}

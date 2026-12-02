@@ -1,0 +1,33 @@
+Started by an SCM change
+Checking out Revision 115cb21cba0397b0ef3b27d0c4f9639d546c7ead (refs/remotes/origin/main)
+Commit message: "Merge pull request #31 from includeduck/feat/day5"
+Checking out Revision 115cb21cba0397b0ef3b27d0c4f9639d546c7ead (refs/remotes/origin/main)
+Commit message: "Merge pull request #31 from includeduck/feat/day5"
+[2026-12-02T15:56:14.481Z] + ./scripts/build_images.sh 115cb21
+[2026-12-02T16:09:36.681Z] + ./scripts/push_images.sh 115cb21
+[2026-12-02T16:09:48.845Z] + ./scripts/deploy.sh 115cb21
+[2026-12-02T16:09:55.329Z] rolled: scorer critic orchestrator ideation profile ui kb analyst gateway verdict agentops validators tools 
+[2026-12-02T16:10:39.353Z] deployment "agentops" successfully rolled out
+[2026-12-02T16:10:39.353Z] deployment "analyst" successfully rolled out
+[2026-12-02T16:10:39.353Z] deployment "critic" successfully rolled out
+[2026-12-02T16:10:40.151Z] deployment "gateway" successfully rolled out
+[2026-12-02T16:10:41.063Z] deployment "ideation" successfully rolled out
+[2026-12-02T16:10:41.063Z] deployment "kb" successfully rolled out
+[2026-12-02T16:10:41.063Z] deployment "orchestrator" successfully rolled out
+[2026-12-02T16:10:41.063Z] deployment "profile" successfully rolled out
+[2026-12-02T16:10:41.063Z] deployment "redis" successfully rolled out
+[2026-12-02T16:10:41.063Z] deployment "scorer" successfully rolled out
+[2026-12-02T16:10:41.313Z] deployment "tools" successfully rolled out
+[2026-12-02T16:10:41.313Z] deployment "ui" successfully rolled out
+[2026-12-02T16:10:41.313Z] deployment "validators" successfully rolled out
+[2026-12-02T16:10:41.313Z] deployment "verdict" successfully rolled out
+[2026-12-02T16:10:42.210Z] + python3 scripts/smoke_test.py
+[2026-12-02T16:10:42.210Z] ok   gateway /ready -> 200
+[2026-12-02T16:10:42.460Z] ok   register -> 201
+[2026-12-02T16:10:42.460Z] ok   no token -> 401
+[2026-12-02T16:10:42.460Z] ok   save profile -> 200
+[2026-12-02T16:10:42.711Z] ok   validate -> 202
+[2026-12-02T16:14:18.940Z] ok   run finished -> done None
+[2026-12-02T16:14:18.940Z] ok   verdict INSUFFICIENT_EVIDENCE score None
+[2026-12-02T16:14:18.940Z] smoke test passed
+Finished: SUCCESS

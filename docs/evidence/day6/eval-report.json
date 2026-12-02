@@ -1,0 +1,338 @@
+{
+ "ts": "2026-12-02T12:44:38+00:00",
+ "retrieval": {
+  "queries": 10,
+  "metrics": {
+   "recall@5": 0.563,
+   "mrr@10": 0.833,
+   "hit@1": 0.7
+  },
+  "baseline": {
+   "recall@5": 0.563,
+   "mrr@10": 0.833,
+   "hit@1": 0.7
+  },
+  "per_query": [
+   {
+    "id": "q01",
+    "recall@5": 0.6,
+    "mrr@10": 1.0,
+    "hit@1": 1.0
+   },
+   {
+    "id": "q02",
+    "recall@5": 0.3333333333333333,
+    "mrr@10": 1.0,
+    "hit@1": 1.0
+   },
+   {
+    "id": "q03",
+    "recall@5": 0.8,
+    "mrr@10": 1.0,
+    "hit@1": 1.0
+   },
+   {
+    "id": "q04",
+    "recall@5": 0.2,
+    "mrr@10": 1.0,
+    "hit@1": 1.0
+   },
+   {
+    "id": "q05",
+    "recall@5": 1.0,
+    "mrr@10": 0.5,
+    "hit@1": 0.0
+   },
+   {
+    "id": "q06",
+    "recall@5": 0.36363636363636365,
+    "mrr@10": 1.0,
+    "hit@1": 1.0
+   },
+   {
+    "id": "q07",
+    "recall@5": 0.7142857142857143,
+    "mrr@10": 1.0,
+    "hit@1": 1.0
+   },
+   {
+    "id": "q08",
+    "recall@5": 0.6666666666666666,
+    "mrr@10": 0.5,
+    "hit@1": 0.0
+   },
+   {
+    "id": "q09",
+    "recall@5": 0.2857142857142857,
+    "mrr@10": 0.3333333333333333,
+    "hit@1": 0.0
+   },
+   {
+    "id": "q10",
+    "recall@5": 0.6666666666666666,
+    "mrr@10": 1.0,
+    "hit@1": 1.0
+   }
+  ],
+  "regressed": [],
+  "ok": true
+ },
+ "verdict": {
+  "cases": 30,
+  "labelled": 0,
+  "confusion": {
+   "n": 0,
+   "accuracy": null,
+   "macro_f1": null,
+   "matrix": {
+    "GO": {
+     "GO": 0,
+     "PIVOT": 0,
+     "NO-GO": 0,
+     "INSUFFICIENT_EVIDENCE": 0
+    },
+    "PIVOT": {
+     "GO": 0,
+     "PIVOT": 0,
+     "NO-GO": 0,
+     "INSUFFICIENT_EVIDENCE": 0
+    },
+    "NO-GO": {
+     "GO": 0,
+     "PIVOT": 0,
+     "NO-GO": 0,
+     "INSUFFICIENT_EVIDENCE": 0
+    },
+    "INSUFFICIENT_EVIDENCE": {
+     "GO": 0,
+     "PIVOT": 0,
+     "NO-GO": 0,
+     "INSUFFICIENT_EVIDENCE": 0
+    }
+   }
+  },
+  "predicted": {
+   "v01": "INSUFFICIENT_EVIDENCE",
+   "v02": "GO",
+   "v03": "GO",
+   "v04": "PIVOT",
+   "v05": "NO-GO",
+   "v06": "NO-GO",
+   "v07": "NO-GO",
+   "v08": "PIVOT",
+   "v09": "PIVOT",
+   "v10": "NO-GO",
+   "v11": "NO-GO",
+   "v12": "PIVOT",
+   "v13": "INSUFFICIENT_EVIDENCE",
+   "v14": "NO-GO",
+   "v15": "NO-GO",
+   "v16": "GO",
+   "v17": "GO",
+   "v18": "INSUFFICIENT_EVIDENCE",
+   "v19": "GO",
+   "v20": "NO-GO",
+   "v21": "GO",
+   "v22": "INSUFFICIENT_EVIDENCE",
+   "v23": "NO-GO",
+   "v24": "NO-GO",
+   "v25": "NO-GO",
+   "v26": "INSUFFICIENT_EVIDENCE",
+   "v27": "NO-GO",
+   "v28": "NO-GO",
+   "v29": "NO-GO",
+   "v30": "PIVOT"
+  },
+  "distribution": {
+   "INSUFFICIENT_EVIDENCE": 5,
+   "GO": 6,
+   "PIVOT": 5,
+   "NO-GO": 14
+  },
+  "gated": false,
+  "ok": true,
+  "note": "fewer than 10 labelled cases: not gated yet"
+ },
+ "replay": {
+  "replayed": 4,
+  "mismatches": [],
+  "ok": true
+ },
+ "drift": {
+  "warnings": [],
+  "kb": {
+   "totals": {
+    "cards": 1858,
+    "chunks": 2695,
+    "sources": 3
+   },
+   "per_source": [
+    {
+     "source": "github",
+     "cards": 599,
+     "newest_fetch": "2026-12-02T11:08:57.276675Z",
+     "oldest_fetch": "2026-12-01T18:36:36.358701Z",
+     "pct_fetched_last_30d": "100.0",
+     "with_publish_date": 599
+    },
+    {
+     "source": "hackernews",
+     "cards": 162,
+     "newest_fetch": "2026-12-01T18:37:50.764877Z",
+     "oldest_fetch": "2026-12-01T18:36:32.776350Z",
+     "pct_fetched_last_30d": "100.0",
+     "with_publish_date": 162
+    },
+    {
+     "source": "yc",
+     "cards": 1097,
+     "newest_fetch": "2026-12-01T19:13:25.552281Z",
+     "oldest_fetch": "2026-12-01T18:36:36.009292Z",
+     "pct_fetched_last_30d": "100.0",
+     "with_publish_date": 0
+    }
+   ],
+   "top_tags": [
+    {
+     "tag": "yc",
+     "cards": 1097
+    },
+    {
+     "tag": "github",
+     "cards": 599
+    },
+    {
+     "tag": "AI",
+     "cards": 321
+    },
+    {
+     "tag": "B2B",
+     "cards": 216
+    },
+    {
+     "tag": "SaaS",
+     "cards": 189
+    },
+    {
+     "tag": "hacker-news",
+     "cards": 162
+    },
+    {
+     "tag": "TypeScript",
+     "cards": 131
+    },
+    {
+     "tag": "Fintech",
+     "cards": 123
+    },
+    {
+     "tag": "Python",
+     "cards": 123
+    },
+    {
+     "tag": "JavaScript",
+     "cards": 96
+    },
+    {
+     "tag": "Developer Tools",
+     "cards": 91
+    },
+    {
+     "tag": "Winter 2022",
+     "cards": 71
+    },
+    {
+     "tag": "Winter 2024",
+     "cards": 66
+    },
+    {
+     "tag": "HTML",
+     "cards": 61
+    },
+    {
+     "tag": "Summer 2022",
+     "cards": 60
+    },
+    {
+     "tag": "Summer 2023",
+     "cards": 57
+    },
+    {
+     "tag": "Summer 2021",
+     "cards": 56
+    },
+    {
+     "tag": "Marketplace",
+     "cards": 55
+    },
+    {
+     "tag": "Summer 2024",
+     "cards": 55
+    },
+    {
+     "tag": "Winter 2023",
+     "cards": 52
+    },
+    {
+     "tag": "Winter 2021",
+     "cards": 49
+    },
+    {
+     "tag": "Consumer",
+     "cards": 45
+    },
+    {
+     "tag": "Generative AI",
+     "cards": 41
+    },
+    {
+     "tag": "Machine Learning",
+     "cards": 37
+    },
+    {
+     "tag": "AI Assistant",
+     "cards": 35
+    }
+   ],
+   "last_runs": [
+    {
+     "run_id": "ing_b4e9bb8af5",
+     "source": "cards.jsonl",
+     "finished_at": "2026-12-02T11:10:14.229031Z",
+     "read": 603,
+     "added": 0,
+     "updated": 3,
+     "unchanged": 599,
+     "dropped": 1,
+     "drop_reasons": {
+      "duplicate_name": 1
+     }
+    },
+    {
+     "run_id": "ing_27cf59d1ea",
+     "source": "cards.jsonl.gz",
+     "finished_at": "2026-12-01T19:36:16.825196Z",
+     "read": 1863,
+     "added": 1858,
+     "updated": 0,
+     "unchanged": 0,
+     "dropped": 5,
+     "drop_reasons": {
+      "duplicate_name": 2,
+      "too_little_text": 3
+     }
+    }
+   ]
+  },
+  "runs": {
+   "n": 4,
+   "avg_cost_usd": 0.0,
+   "avg_llm_calls": 8.0,
+   "error_rate": 1.0,
+   "fallback_rate": 0.75
+  },
+  "verdict_changes": {},
+  "retrieval_delta": {}
+ },
+ "ok": true
+}

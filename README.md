@@ -2,7 +2,11 @@
 
 CS4032 Software Construction and Development, semester project.
 
-An interactive multi-agent system that helps a student pick a project: it collects startup ideas from public sources, maps niches and trends, proposes ideas that fit the student's profile (**Discover**), and returns an evidence-backed **GO / PIVOT / NO-GO / INSUFFICIENT EVIDENCE** verdict for any idea (**Validate**). Built with RAG, a fine-tuned scoring model, AgenticOps, GitHub Actions, Jenkins, Docker and Kubernetes.
+An interactive multi-agent system that helps a student pick a project. It collects startup ideas from
+public sources, maps niches and trends, proposes ideas that fit the student's profile (**Discover**),
+and returns an evidence-backed **GO / PIVOT / NO-GO / INSUFFICIENT EVIDENCE** verdict for any idea
+(**Validate**). Built with RAG, a scoring model, AgenticOps, GitHub Actions, Jenkins, Docker and
+Kubernetes.
 
 ## Team
 
@@ -13,42 +17,87 @@ An interactive multi-agent system that helps a student pick a project: it collec
 
 ## Documents
 
-- [Project description](Project.pdf)
-- [Setup and reference guide](Project_Guide.pdf)
+- [Project description](Project.pdf) and [setup and reference guide](Project_Guide.pdf)
 - [Implementation plan and work split](docs/IMPLEMENTATION_PLAN.md)
-- [AI-usage log](docs/ai-usage-log.md)
+- [Evaluation and verdict tuning](docs/evaluation.md)
+- [Design decision records](docs/decisions/) and [AI-usage log](docs/ai-usage-log.md)
+- [Evidence](docs/evidence/): NetworkPolicy test, resource measurements, Jenkins runs, rollout and rollback, traces
 
-## Running the system
+## Start the system
 
-Needs Docker Desktop, `k3d` and `kubectl`. From the repo root, in Git Bash:
+Needs Docker Desktop, `k3d`, `kubectl` and Python 3.12. At rest the pods use about 1.1 GB of
+memory (`kubectl top`); image builds need more. Run the commands
+from the repo root in **Git Bash**. About 30 minutes the first time, mostly image builds.
 
 ```bash
-bash scripts/cluster-up.sh                         # k3d cluster + Calico + namespace (once)
+cp .env.example .env                 # optional: put an OpenRouter key in HOSTED_MODEL_API_KEY
+bash scripts/cluster-up.sh           # k3d cluster "ideagen" + Calico + namespace idea-validator
 bash scripts/build_images.sh dev && bash scripts/push_images.sh dev
-bash scripts/deploy.sh                             # secrets (generated in-cluster), config, all modules
-python scripts/smoke_test.py                       # register -> profile -> validate -> verdict
+bash scripts/deploy.sh dev           # generated secrets (+ the key from .env), config, every module
 ```
 
-The API is at http://localhost:8081/api (e.g. `GET /api/health`). Modules that are not built yet run
-the shared `stub` image (probes only, 501 elsewhere) so the full topology exists from Day 2.
+Load the knowledge base from the committed snapshot (1,858 cards; about 5 minutes):
 
-**Delivery (Jenkins):** `bash scripts/jenkins-up.sh` starts Jenkins on http://localhost:8090 (user `admin`,
-password in the git-ignored `jenkins/.env`). The `ideagen` job polls `main` every 2 minutes and runs the
-[`Jenkinsfile`](Jenkinsfile): build and tag every image by commit SHA → push → deploy → smoke test, plus
-the nightly evaluation. A failure after deploy runs `scripts/rollback.sh` (`kubectl rollout undo`).
+```bash
+export MSYS_NO_PATHCONV=1            # Git Bash on Windows: keep /tmp as a pod path
+KB=$(kubectl -n idea-validator get pod -l app=kb -o jsonpath='{.items[0].metadata.name}')
+kubectl -n idea-validator cp data/snapshot/cards.jsonl.gz $KB:/tmp/cards.jsonl.gz -c kb
+kubectl -n idea-validator exec $KB -c kb -- python -m src.ingest /tmp/cards.jsonl.gz
+```
 
-**Day 2 limits:** the four scorers are placeholders (`stub@v0`, one placeholder evidence id) until
-M6/M9/M10 land; the live event stream reports run status, not individual agent steps yet; rate limits
-are per gateway replica (in memory).
+Check it end to end. This registers a user, saves a profile, validates an idea and waits for the
+verdict (a few minutes, because model calls are paced for the free tier):
 
-## Local development
+```bash
+python scripts/smoke_test.py
+```
+
+- Web interface: http://localhost:8081/
+- API: http://localhost:8081/api (for example `GET /api/health`)
+
+**Without a model key** the system still runs: every model call fails over and the scorers abstain,
+so verdicts come back as INSUFFICIENT EVIDENCE. Only the `tools` pod (M5) holds the key and is the
+only pod allowed to reach the internet.
+
+## Delivery and operations
+
+- **Jenkins:** `bash scripts/jenkins-up.sh` starts Jenkins on http://localhost:8090 (user `admin`,
+  password in the git-ignored `jenkins/.env`). The `ideagen` job polls `main` every 2 minutes and runs
+  the [`Jenkinsfile`](Jenkinsfile): build and tag every image by commit SHA, push, deploy, smoke
+  test. A failure after deploy runs `scripts/rollback.sh` (`kubectl rollout undo`). Nightly it also
+  runs the evaluation.
+- **Evaluation:** `bash scripts/check_eval.sh` runs the evaluation Job (retrieval, verdict vs human
+  labels, replay, drift). See [docs/evaluation.md](docs/evaluation.md).
+- **Dashboard:** `kubectl -n idea-validator port-forward svc/agentops 8099:8000`, then
+  http://localhost:8099/dashboard (latest evaluation, history, recent runs; metrics at `/metrics`).
+- **Replay a run** from its trace, with no model calls:
+  `kubectl -n idea-validator exec deploy/agentops -- python -m src.replay <run_id>`
+- **NetworkPolicy test:** `bash scripts/networkpolicy_test.sh`
+- **Fresh data:** `kubectl -n idea-validator create job --from=cronjob/collect collect-now` (scouts
+  through M5, then ingestion; also runs nightly)
+
+## Tests
+
+Each service's code is a package named `src`, so run each suite from its own directory:
+
+```bash
+python -m pip install -e "schemas[dev]"
+cd services/gateway && python -m pip install -r requirements-dev.txt && python -m pytest tests
+```
+
+Database tests create and drop their own randomly named database. They need Postgres
+(`docker compose --profile lite up -d`) and skip without it. CI sets `TEST_DATABASE_REQUIRED=1` so
+they fail instead. GitHub Actions ([`pr-checks.yml`](.github/workflows/pr-checks.yml)) runs lint,
+types, contracts, every service's tests and the UI checks on each pull request.
+
+## Local development without Kubernetes
 
 ```powershell
 copy .env.example .env                      # fill in values; never commit .env
 docker compose --profile lite up -d         # Postgres + pgvector only (8 GB machines)
 docker compose --profile full up -d         # Postgres + Redis
-bash scripts/cluster-up.sh                  # k3d cluster "ideagen" with Calico + namespace idea-validator
 ```
 
-Cluster details: one server + one agent, Ingress on http://localhost:8081, local registry at `localhost:5050`.
-Calico replaces flannel so NetworkPolicy is enforced (checked: a deny-egress policy blocks `curl https://example.com`).
+Cluster details: one server and one agent, Ingress on http://localhost:8081, local registry at
+`localhost:5050` (pulled in the cluster as `ideagen-registry:5050`). Calico replaces flannel so
+NetworkPolicy is enforced.

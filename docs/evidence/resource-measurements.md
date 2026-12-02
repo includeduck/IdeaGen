@@ -46,3 +46,18 @@ load tests will revisit them.
 | critic-75b88d6d5d-vr6j8 | 3m | 33Mi |
 | ui-75f57fbbf8-ddg5k | 1m | 14Mi |
 | redis-68dfc78695-7r8gr | 15m | 9Mi |
+
+## KB rerank batches: measured 2 Dec 2026 (PR #31)
+
+The first nightly evaluation (10 searches in a row, top 30 each) OOMKilled the KB on the 9th
+query: memory climbed 375 → 734 Mi and then past the 1 Gi limit. fastembed reranked all 30
+candidates in one batch, and onnxruntime's arena grows to the largest batch it has seen and keeps
+it. Reranking in batches of 8 (`KB_RERANK_BATCH`): **peak 692 Mi over two full passes**, same
+scores and latency (about 2.5–3.7 s per query).
+
+## All pods at rest: 2 Dec 2026, `main` 115cb21
+
+See `docs/evidence/day6/pods.txt` for requests and limits. `kubectl top pods`: kb 404 Mi, analyst
+96 Mi, postgres 78 Mi, orchestrator 75 Mi, profile 72 Mi, validators 52 Mi, scorer 51 Mi, gateway
+2 × 47 Mi, ideation 44 Mi, agentops 41 Mi, tools 40 Mi, critic 33 Mi, verdict 33 Mi, ui 11 Mi,
+redis 8 Mi: about 1.1 GB in total.

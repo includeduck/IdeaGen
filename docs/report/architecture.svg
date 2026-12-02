@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .b{fill:#fff;stroke:#333;stroke-width:1.2;rx:6}
+      .w{fill:#d6e4fb}
+      .r{fill:#fcdcb8}
+      .d{fill:#f2f2f2}
+      .t{font-weight:600}
+      .s{font-size:10.5px;fill:#444}
+      .l{stroke:#444;stroke-width:1.1;fill:none;marker-end:url(#a)}
+      .n{stroke:#b00;stroke-width:1.1;fill:none;stroke-dasharray:4 3;marker-end:url(#a)}
+      .z{fill:none;stroke:#999;stroke-dasharray:6 4;rx:10}
+    </style>
+  </defs>
+  <rect class="z" x="140" y="10" width="750" height="500"/>
+  <text x="152" y="28" class="s">Kubernetes namespace idea-validator (k3d + Calico; default-deny egress)</text>
+
+  <!-- user -->
+  <rect class="b d" x="10" y="200" width="110" height="60"/>
+  <text x="65" y="225" text-anchor="middle" class="t">Student</text>
+  <text x="65" y="242" text-anchor="middle" class="s">browser</text>
+
+  <!-- ingress -->
+  <rect class="b d" x="160" y="200" width="100" height="60"/>
+  <text x="210" y="222" text-anchor="middle" class="t">Ingress</text>
+  <text x="210" y="238" text-anchor="middle" class="s">/ → UI</text>
+  <text x="210" y="252" text-anchor="middle" class="s">/api → gateway</text>
+  <path class="l" d="M120,230 L158,230"/>
+
+  <!-- UI / gateway -->
+  <rect class="b r" x="290" y="140" width="130" height="50"/>
+  <text x="355" y="162" text-anchor="middle" class="t">M1 Web UI</text>
+  <text x="355" y="178" text-anchor="middle" class="s">U1–U10</text>
+  <rect class="b w" x="290" y="250" width="130" height="60"/>
+  <text x="355" y="272" text-anchor="middle" class="t">M1 API gateway</text>
+  <text x="355" y="288" text-anchor="middle" class="s">JWT, rate limits, SSE</text>
+  <text x="355" y="302" text-anchor="middle" class="s">HPA 2–5 pods</text>
+  <path class="l" d="M260,220 L288,170"/>
+  <path class="l" d="M260,240 L288,275"/>
+
+  <!-- M2 -->
+  <rect class="b w" x="290" y="370" width="130" height="60"/>
+  <text x="355" y="392" text-anchor="middle" class="t">M2 profile/session</text>
+  <text x="355" y="408" text-anchor="middle" class="s">ideas, versions, runs</text>
+  <text x="355" y="422" text-anchor="middle" class="s">verdict cache keys</text>
+  <path class="l" d="M355,310 L355,368"/>
+  <rect class="b d" x="290" y="455" width="62" height="38"/>
+  <text x="321" y="478" text-anchor="middle" class="s">Postgres</text>
+  <rect class="b d" x="358" y="455" width="62" height="38"/>
+  <text x="389" y="478" text-anchor="middle" class="s">Redis</text>
+  <path class="l" d="M335,430 L325,453"/>
+  <path class="l" d="M375,430 L385,453"/>
+
+  <!-- M3 -->
+  <rect class="b w" x="460" y="230" width="140" height="100"/>
+  <text x="530" y="252" text-anchor="middle" class="t">M3 orchestrator</text>
+  <text x="530" y="270" text-anchor="middle" class="s">Validate / Discover</text>
+  <text x="530" y="285" text-anchor="middle" class="s">state machines</text>
+  <text x="530" y="300" text-anchor="middle" class="s">budgets, approval,</text>
+  <text x="530" y="315" text-anchor="middle" class="s">clarify, challenge</text>
+  <path class="l" d="M420,280 L458,280"/>
+  <path class="l" d="M460,320 L422,390"/>
+
+  <!-- agents column -->
+  <rect class="b w" x="640" y="40" width="120" height="50"/>
+  <text x="700" y="62" text-anchor="middle" class="t">M8 idea agents</text>
+  <text x="700" y="78" text-anchor="middle" class="s">Ideator, Gap, Skeptic</text>
+  <rect class="b w" x="640" y="110" width="120" height="50"/>
+  <text x="700" y="132" text-anchor="middle" class="t">M9 validators</text>
+  <text x="700" y="148" text-anchor="middle" class="s">4 scorers in parallel</text>
+  <rect class="b w" x="640" y="180" width="120" height="50"/>
+  <text x="700" y="202" text-anchor="middle" class="t">M10 scoring model</text>
+  <text x="700" y="218" text-anchor="middle" class="s">rubric → score</text>
+  <rect class="b r" x="640" y="250" width="120" height="50"/>
+  <text x="700" y="272" text-anchor="middle" class="t">M11 verdict engine</text>
+  <text x="700" y="288" text-anchor="middle" class="s">deterministic</text>
+  <rect class="b r" x="640" y="320" width="120" height="50"/>
+  <text x="700" y="342" text-anchor="middle" class="t">M12 critic</text>
+  <text x="700" y="358" text-anchor="middle" class="s">/check claims</text>
+  <rect class="b w" x="640" y="390" width="120" height="50"/>
+  <text x="700" y="412" text-anchor="middle" class="t">M7 niche analyst</text>
+  <text x="700" y="428" text-anchor="middle" class="s">niches, trends, gaps</text>
+  <path class="l" d="M600,240 L638,70"/>
+  <path class="l" d="M600,255 L638,135"/>
+  <path class="l" d="M600,280 L638,275"/>
+  <path class="l" d="M600,300 L638,340"/>
+  <path class="l" d="M600,315 L638,410"/>
+  <path class="l" d="M700,160 L700,178"/>
+
+  <!-- KB and tools -->
+  <rect class="b w" x="790" y="110" width="90" height="70"/>
+  <text x="835" y="132" text-anchor="middle" class="t">M6 KB</text>
+  <text x="835" y="148" text-anchor="middle" class="s">hybrid search</text>
+  <text x="835" y="162" text-anchor="middle" class="s">+ rerank</text>
+  <path class="l" d="M760,135 L788,140"/>
+  <path class="l" d="M760,60 L788,125"/>
+  <rect class="b r" x="790" y="210" width="90" height="70"/>
+  <text x="835" y="232" text-anchor="middle" class="t">M5 tools</text>
+  <text x="835" y="248" text-anchor="middle" class="s">fetch + model</text>
+  <text x="835" y="262" text-anchor="middle" class="s">proxy (key)</text>
+  <path class="l" d="M760,210 L788,235"/>
+  <path class="l" d="M760,75 L788,225"/>
+  <rect class="b r" x="790" y="320" width="90" height="70"/>
+  <text x="835" y="342" text-anchor="middle" class="t">M4 scouts</text>
+  <text x="835" y="358" text-anchor="middle" class="s">+ M6i ingest</text>
+  <text x="835" y="372" text-anchor="middle" class="s">nightly CronJob</text>
+  <path class="l" d="M835,320 L835,282"/>
+  <path class="l" d="M860,320 L860,182"/>
+
+  <!-- internet -->
+  <text x="885" y="9" text-anchor="end" class="s" fill="#b00">internet: HN, GitHub, YC, OpenRouter</text>
+  <path class="n" d="M880,240 C896,180 896,60 870,14"/>
+
+  <!-- M13 -->
+  <rect class="b w" x="460" y="400" width="140" height="80"/>
+  <text x="530" y="422" text-anchor="middle" class="t">M13 AgenticOps</text>
+  <text x="530" y="438" text-anchor="middle" class="s">traces, metrics, replay</text>
+  <text x="530" y="452" text-anchor="middle" class="s">eval Job, drift,</text>
+  <text x="530" y="466" text-anchor="middle" class="s">/dashboard</text>
+  <path class="l" d="M530,330 L530,398"/>
+
+  <!-- legend -->
+  <rect class="b w" x="160" y="60" width="14" height="10" style="rx:2"/><text x="180" y="69" class="s">Wasay</text>
+  <rect class="b r" x="160" y="78" width="14" height="10" style="rx:2"/><text x="180" y="87" class="s">Rayyan</text>
+  <path class="n" d="M160,104 L190,104"/><text x="196" y="108" class="s">only M5 may leave the cluster</text>
+</svg>

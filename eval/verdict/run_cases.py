@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[1] if len(HERE.parents) > 1 else HERE  # repo root; in a pod, /tmp
 PROFILE_KEYS = ["portfolio_10h", "startup_20h", "course_6h"]
 
 HEADER = """\

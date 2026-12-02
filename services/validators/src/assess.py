@@ -301,7 +301,8 @@ def fit(
 def risk(ctx: Ctx, idea: str) -> tuple[list[DimensionScore], list[EvidenceItem], list[str]]:
     ev = ctx.search("risk_scorer", f"legal, privacy, safety or platform risk for: {idea}", 8)
     feats = {
-        "risk_flags": len(set(m.lower() for m in RISKY.findall(idea))),
+        # finditer, not findall: RISKY has a group (child(ren)?), and findall returns the groups
+        "risk_flags": len({m.group(0).lower() for m in RISKY.finditer(idea)}),
         "platform_dependency": 1.0 if PLATFORM.search(idea) else 0.0,
     }
     b = ctx.ask_json(

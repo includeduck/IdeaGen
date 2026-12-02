@@ -185,3 +185,11 @@ def test_capture_skips_gate_only_model_calls_and_picks_real_ideas() -> None:
     assert len(picked) == 6 and not any("ideas" in c["name"] for c in picked)
     assert {c["source"] for c in picked} == {"yc", "hackernews"}
     assert picked == capture.pick_cards(cards, 6)  # deterministic
+
+
+def test_risk_flags_on_an_idea_about_children_do_not_crash() -> None:
+    """Regression: RISKY has a group (child(ren)?), so findall returned tuples and every idea
+    mentioning children crashed M9 (found by the M10t capture)."""
+    ctx = assess.Ctx("run_t", FakeHTTP(LLM))
+    scores, _, _ = assess.risk(ctx, "A reading app for children and kids with payment features")
+    assert scores[0].features["risk_flags"] == 3  # children, kids, payment

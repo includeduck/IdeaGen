@@ -3,54 +3,45 @@
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from idea_schemas.examples import VERDICT
-from sqlalchemy.exc import OperationalError
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root
+from testsupport.throwaway_pg import throwaway_database  # noqa: E402
 
 SERVICE = Path(__file__).resolve().parents[1]
-ADMIN_URL = os.environ.get(
-    "TEST_DATABASE_ADMIN_URL", "postgresql+psycopg://ideagen:ideagen-dev@localhost:5432/postgres"
-)
-DB = "ideagen_api_test"
-URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{DB}"
 HASH = "$argon2id$v=19$m=65536,t=3,p=4$abcdefghijklmnop$qrstuvwxyz0123456789"
 
 
 @pytest.fixture(scope="module")
 def client() -> Iterator[TestClient]:
-    admin = sa.create_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
-    try:
-        with admin.connect() as c:
-            c.execute(sa.text(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)"))
-            c.execute(sa.text(f"CREATE DATABASE {DB}"))
-    except OperationalError:
-        pytest.skip("Postgres not reachable; run: docker compose --profile lite up -d")
-    os.environ["DATABASE_URL"] = URL
-    os.environ.pop("REDIS_URL", None)
-    cfg = Config(str(SERVICE / "alembic.ini"))
-    cfg.set_main_option("script_location", str(SERVICE / "migrations"))
-    command.upgrade(cfg, "head")
+    with throwaway_database("profileapi") as url:
+        os.environ["DATABASE_URL"] = url
+        os.environ.pop("REDIS_URL", None)
+        cfg = Config(str(SERVICE / "alembic.ini"))
+        cfg.set_main_option("script_location", str(SERVICE / "migrations"))
+        command.upgrade(cfg, "head")
 
-    from src.db import session
+        from src.db import session
 
-    session.engine.cache_clear()
-    session._factory.cache_clear()
-    from src.main import app
+        session.engine.cache_clear()
+        session._factory.cache_clear()
+        from src.main import app
 
-    with TestClient(app) as tc:
-        yield tc
-    session.engine().dispose()
-    session.engine.cache_clear()
-    session._factory.cache_clear()
-    with admin.connect() as c:
-        c.execute(sa.text(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)"))
+        try:
+            with TestClient(app) as tc:
+                yield tc
+        finally:
+            session.engine().dispose()  # close pooled connections before the drop
+            session.engine.cache_clear()
+            session._factory.cache_clear()
 
 
 PROFILE = {

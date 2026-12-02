@@ -5,22 +5,19 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 from idea_schemas.api.internal import SearchFilters, SearchRequest
-from sqlalchemy.exc import OperationalError
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root
+from testsupport.throwaway_pg import throwaway_database  # noqa: E402
 
 SERVICE = Path(__file__).resolve().parents[1]
-ADMIN_URL = os.environ.get(
-    "TEST_DATABASE_ADMIN_URL", "postgresql+psycopg://ideagen:ideagen-dev@localhost:5432/postgres"
-)
-DB = "ideagen_kb_test"
-URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{DB}"
 T = "2026-12-01T09:00:00Z"
 
 
@@ -77,22 +74,24 @@ CARDS = [
 
 @pytest.fixture(scope="module")
 def session_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[str, Path]]:
-    admin = sa.create_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
-    try:
-        with admin.connect() as c:
-            c.execute(sa.text(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)"))
-            c.execute(sa.text(f"CREATE DATABASE {DB}"))
-    except OperationalError:
-        pytest.skip("Postgres not reachable; run: docker compose --profile lite up -d")
-    os.environ["DATABASE_URL"] = URL
-    cfg = Config(str(SERVICE / "alembic.ini"))
-    cfg.set_main_option("script_location", str(SERVICE / "migrations"))
-    command.upgrade(cfg, "head")
-    from src import db
+    with throwaway_database("kb") as url:
+        os.environ["DATABASE_URL"] = url
+        cfg = Config(str(SERVICE / "alembic.ini"))
+        cfg.set_main_option("script_location", str(SERVICE / "migrations"))
+        command.upgrade(cfg, "head")
+        from src import db
 
-    db.engine.cache_clear()
-    db.session_factory.cache_clear()
+        db.engine.cache_clear()
+        db.session_factory.cache_clear()
+        try:
+            yield url, _write_cards(tmp_path_factory)
+        finally:
+            db.engine().dispose()  # close pooled connections before the drop
+            db.engine.cache_clear()
+            db.session_factory.cache_clear()
 
+
+def _write_cards(tmp_path_factory: pytest.TempPathFactory) -> Path:
     data = tmp_path_factory.mktemp("raw") / "cards.jsonl"
     lines = [json.dumps(c) for c in CARDS]
     lines += [
@@ -110,12 +109,7 @@ def session_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[str,
         "{not json",
     ]
     data.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    yield URL, data
-    db.engine().dispose()
-    db.engine.cache_clear()
-    db.session_factory.cache_clear()
-    with admin.connect() as c:
-        c.execute(sa.text(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)"))
+    return data
 
 
 def test_ingest_dedupes_and_is_repeatable(session_url: tuple[str, Path]) -> None:

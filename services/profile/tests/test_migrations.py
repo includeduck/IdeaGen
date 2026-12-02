@@ -1,12 +1,14 @@
 """Migration tests against a real Postgres (docker compose --profile lite up -d).
 
-They use a throw-away database ``ideagen_test`` and skip if Postgres is not reachable.
+Each run creates its own randomly named database (testsupport/throwaway_pg.py), drops only that
+one afterwards, and skips if Postgres is not reachable.
 Set ``TEST_DATABASE_ADMIN_URL`` to point elsewhere (CI uses a Postgres service container).
 """
 
 from __future__ import annotations
 
 import os
+import sys as _sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -16,16 +18,13 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import IntegrityError
 from src.db.models import Base
 
+_sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # repo root
+from testsupport.throwaway_pg import throwaway_database  # noqa: E402
+
 SERVICE = Path(__file__).resolve().parents[1]
-ADMIN_URL = os.environ.get(
-    "TEST_DATABASE_ADMIN_URL",
-    "postgresql+psycopg://ideagen:ideagen-dev@localhost:5432/postgres",
-)
-TEST_DB = "ideagen_test"
-TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + f"/{TEST_DB}"
 
 TABLES = {
     "users",
@@ -43,17 +42,8 @@ TABLES = {
 
 @pytest.fixture(scope="module")
 def db_url() -> Iterator[str]:
-    admin = sa.create_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
-    try:
-        with admin.connect() as c:
-            c.execute(sa.text(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)"))
-            c.execute(sa.text(f"CREATE DATABASE {TEST_DB}"))
-    except OperationalError:
-        pytest.skip("Postgres not reachable; run: docker compose --profile lite up -d")
-    yield TEST_URL
-    with admin.connect() as c:
-        c.execute(sa.text(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)"))
-    admin.dispose()
+    with throwaway_database("profilemig") as url:
+        yield url
 
 
 def _alembic(url: str) -> Config:

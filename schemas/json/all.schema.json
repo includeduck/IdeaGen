@@ -1574,6 +1574,13 @@
       "additionalProperties": false,
       "description": "``POST /llm/chat`` on M5: the only way any pod reaches the hosted model (only M5 has\ninternet egress and holds the API key). M5 tries the configured models in order.",
       "properties": {
+        "exclude_models": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exclude Models",
+          "type": "array"
+        },
         "json_mode": {
           "default": true,
           "title": "Json Mode",

@@ -102,6 +102,9 @@ class LLMRequest(Contract):
     json_mode: bool = True
     """Ask for a JSON object (models that ignore it are still validated by the caller)."""
     run_id: RunId | None = None
+    exclude_models: list[str] = Field(default_factory=list)
+    """Skip these models of the chain, e.g. one whose reply the caller just rejected as invalid
+    (additive, schemas@v1-compatible). If every model is excluded, M5 answers ok=false."""
 
 
 class LLMAttempt(Contract):

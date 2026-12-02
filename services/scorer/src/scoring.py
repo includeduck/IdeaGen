@@ -142,6 +142,23 @@ def hosted_chat(messages: list[dict[str, str]], run_id: str | None) -> LLMRespon
         return LLMResponse(ok=False)
 
 
+def hosted_other(
+    messages: list[dict[str, str]], run_id: str | None, exclude: list[str]
+) -> LLMResponse:
+    """The hosted chain without the model(s) whose replies were just rejected as invalid."""
+    body = LLMRequest(messages=messages, run_id=run_id, exclude_models=exclude)  # type: ignore[arg-type]
+    try:
+        r = httpx.post(
+            f"{TOOLS_URL}/llm/chat",
+            json=body.model_dump(mode="json"),
+            timeout=httpx.Timeout(200.0, connect=3.0),
+        )
+        r.raise_for_status()
+        return LLMResponse.model_validate(r.json())
+    except httpx.HTTPError:
+        return LLMResponse(ok=False)
+
+
 def local_chat(messages: list[dict[str, str]], run_id: str | None) -> LLMResponse:
     """One call to the in-cluster model server. JSON mode keeps a small model's reply parseable;
     the reply is still validated like any other. Cost is 0: it runs on our own CPU."""
@@ -228,9 +245,15 @@ def _try(
     return None, f"{label} model gave no answer"
 
 
-def score(req: ScoreRequest, chat: Any = hosted_chat, local: Any = None) -> Outcome:
+def score(
+    req: ScoreRequest, chat: Any = hosted_chat, local: Any = None, other: Any = None
+) -> Outcome:
     """Score one dimension: ``local`` (the fine-tuned model) first when given, else or then
-    ``chat`` (hosted). ``fallback`` is True when the hosted model had to stand in."""
+    ``chat`` (hosted). ``fallback`` is True when the hosted model had to stand in.
+
+    ``other(messages, run_id, exclude)``: when the hosted model answers invalidly twice, one last
+    try on the next model of the chain (excluding the one that failed) before abstaining. Free
+    "lite" models sometimes ignore the citation rule; a stronger one usually does not."""
     if not req.evidence:
         return Outcome(abstain(req, "no evidence retrieved for this dimension"))
     r = rubric(req.dimension)
@@ -248,6 +271,25 @@ def score(req: ScoreRequest, chat: Any = hosted_chat, local: Any = None) -> Outc
     if got is not None:
         out.score = got
         return out
+    bad = out.calls[-1].model if out.calls else None
+    if other is not None and why.startswith("invalid") and bad:
+        resp: LLMResponse = other(messages, req.run_id, [bad])
+        out.calls.append(resp)
+        if resp.ok:
+            try:
+                fields = parse(resp.content, allowed)
+                out.fallback = True
+                out.score = DimensionScore(
+                    dimension=req.dimension,
+                    features=req.features,
+                    rubric_version=req.rubric_version,
+                    model=f"hosted:{resp.model}",
+                    **fields,
+                )
+                return out
+            except ValueError as err:
+                out.invalid_replies += 1
+                why = f"{why}; next model ({resp.model}) also invalid: {err}"
     if why == "hosted model unavailable":
         why = "hosted model unavailable (all models failed)"
     out.score = abstain(req, f"{why_local}; {why}" if why_local else why, "none")

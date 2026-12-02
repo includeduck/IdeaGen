@@ -149,3 +149,13 @@ def test_sends_are_spaced_to_respect_the_free_tier_rate() -> None:
 
     asyncio.run(two())
     assert len(waited) == 1 and 0 < waited[0] <= llm.MIN_INTERVAL_S + 1e-6  # float clock noise
+
+
+def test_excluded_models_are_skipped() -> None:
+    seen: list[dict] = []
+    p = proxy({"m/second:free": ok('{"x": 2}')}, seen)
+    r = asyncio.run(p.chat(REQ.model_copy(update={"exclude_models": ["m/primary:free"]})))
+    assert r.ok and r.model == "m/second:free" and [s["model"] for s in seen] == ["m/second:free"]
+    every = ["m/primary:free", "m/second:free", "m/third:free"]
+    r = asyncio.run(proxy({}, seen).chat(REQ.model_copy(update={"exclude_models": every})))
+    assert not r.ok and r.attempts[0].status == "all_excluded"

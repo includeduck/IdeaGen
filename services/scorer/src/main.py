@@ -41,7 +41,7 @@ the frozen DimensionScore contract."""
 @app.post("/score")
 def post_score(body: ScoreRequest, response: Response) -> DimensionScore:
     t0 = time.monotonic()
-    out = scoring.score(body, local=scoring.provider())
+    out = scoring.score(body, local=scoring.provider(), other=scoring.hosted_other)
     _trace(body, out, int((time.monotonic() - t0) * 1000))
     calls, tokens, cost = usage(out)
     response.headers[USAGE_HEADERS[0]] = str(calls)

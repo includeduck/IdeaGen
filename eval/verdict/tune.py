@@ -4,9 +4,15 @@ search over the thresholds (T_go, T_no, floor) for the setting that agrees best 
     python eval/verdict/tune.py              # matrix now, best thresholds, matrix after
     python eval/verdict/tune.py --write      # also write them to config/verdict.yaml (version+1)
 
-Runs the M11 engine in-process (no services needed). Weights are not searched: with ~30 labels
-there are far too few to fit 18 weights without over-fitting. A change is only worth making
-when it is clearly better (accuracy +0.05 or more); ties keep the current values.
+Runs the M11 engine in-process on the frozen requests (requests.jsonl, from run_cases.py), so it
+needs no services and no model calls. Weights are not searched: with ~30 labels there are far too
+few to fit 18 weights without over-fitting. It also searches the evidence gate's minimum
+sources (1-3) and platforms (1-2): M9 counts only cited evidence, and with a YC-heavy KB a strict
+gate can turn most ideas into INSUFFICIENT EVIDENCE whatever the thresholds are.
+
+Objective (guide 10.3): calling GO where a person said NO-GO is worse than missing a good idea,
+so each such error costs GO_ON_NOGO_PENALTY on top of accuracy. A change is only worth making
+when the objective improves by at least MIN_GAIN; ties keep the current values.
 """
 
 from __future__ import annotations
@@ -34,6 +40,7 @@ labelled, load, to_request = cases_mod.labelled, cases_mod.load, cases_mod.to_re
 CONFIG = ROOT / "config" / "verdict.yaml"
 SET = Path(__file__).resolve().parent / "labelled_set.yaml"
 MIN_GAIN = 0.05
+GO_ON_NOGO_PENALTY = 0.1  # per GO-on-NO-GO error, in accuracy points
 
 
 def frange(a: float, b: float, step: float) -> list[float]:
@@ -48,36 +55,58 @@ def main() -> int:
     config = load_verdict_config(str(CONFIG))
     cases = labelled(load(SET))
     if not cases:
-        print(f"no labelled cases in {SET.name} yet: label some first (label: GO | PIVOT | ...)")
+        print(
+            f"no case in {SET.name} is both labelled and run: label it (GO | PIVOT | ...) "
+            "and run it (run_cases.py run) first"
+        )
         return 1
     reqs = [(c["label"], to_request(c)) for c in cases]
 
-    def evaluate(th: Thresholds) -> dict:
-        cfg = config.model_copy(update={"thresholds": th})
+    def evaluate(th: Thresholds, sources: int, platforms: int) -> dict:
+        gates = config.gates.model_copy(update={"min_sources": sources, "min_platforms": platforms})
+        cfg = config.model_copy(update={"thresholds": th, "gates": gates})
         return confusion([(h, decide(r, cfg).verdict.value) for h, r in reqs])
 
-    now = evaluate(config.thresholds)
-    print(f"current thresholds {config.thresholds.model_dump()}\n{format_matrix(now)}\n")
+    def objective(c: dict) -> tuple[float, float]:
+        return ((c["accuracy"] or 0) - GO_ON_NOGO_PENALTY * c["go_on_nogo"], c["macro_f1"] or 0)
 
-    best_th, best = config.thresholds, now
-    for t_go in frange(55, 85, 2.5):
-        for t_no in frange(35, 65, 2.5):
-            if t_no >= t_go:
-                continue
-            for floor in frange(1.0, 2.5, 0.5):
-                th = Thresholds(T_go=t_go, T_no=t_no, floor=floor)
-                c = evaluate(th)
-                if (c["accuracy"], c["macro_f1"] or 0) > (best["accuracy"], best["macro_f1"] or 0):
-                    best_th, best = th, c
+    g = config.gates
+    now = evaluate(config.thresholds, g.min_sources, g.min_platforms)
+    print(
+        f"current thresholds {config.thresholds.model_dump()}, evidence gate "
+        f"{g.min_sources} sources / {g.min_platforms} platforms\n{format_matrix(now)}\n"
+    )
 
-    gain = (best["accuracy"] or 0) - (now["accuracy"] or 0)
-    print(f"best thresholds {best_th.model_dump()} (accuracy {gain:+.3f})\n{format_matrix(best)}")
+    best_th, best_gate, best = config.thresholds, (g.min_sources, g.min_platforms), now
+    for sources in (1, 2, 3):
+        for platforms in (1, 2):
+            for t_go in frange(55, 85, 2.5):
+                for t_no in frange(35, 65, 2.5):
+                    if t_no >= t_go:
+                        continue
+                    for floor in frange(1.0, 2.5, 0.5):
+                        th = Thresholds(T_go=t_go, T_no=t_no, floor=floor)
+                        c = evaluate(th, sources, platforms)
+                        if objective(c) > objective(best):
+                            best_th, best_gate, best = th, (sources, platforms), c
+
+    gain = objective(best)[0] - objective(now)[0]
+    print(
+        f"best thresholds {best_th.model_dump()}, evidence gate {best_gate[0]} sources / "
+        f"{best_gate[1]} platforms (objective {gain:+.3f})\n{format_matrix(best)}"
+    )
     if gain < MIN_GAIN:
         print(f"\ngain below {MIN_GAIN}: keep the current thresholds")
         return 0
     if args.write:
         text = CONFIG.read_text("utf-8")
-        for key, val in (("T_go", best_th.T_go), ("T_no", best_th.T_no), ("floor", best_th.floor)):
+        for key, val in (
+            ("T_go", best_th.T_go),
+            ("T_no", best_th.T_no),
+            ("floor", best_th.floor),
+            ("min_sources", best_gate[0]),
+            ("min_platforms", best_gate[1]),
+        ):
             text = re.sub(rf"(\n  {key}: )[0-9.]+", rf"\g<1>{val:g}", text, count=1)
         text = re.sub(
             r"version: verdict_config@v(\d+)",

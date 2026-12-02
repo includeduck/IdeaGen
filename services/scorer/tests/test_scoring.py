@@ -108,7 +108,7 @@ def test_usage_headers_count_every_call_and_its_cost() -> None:
 
     orig = scoring.score
     try:
-        scoring.score = lambda body, local=None: orig(body, chat=chat)  # type: ignore[assignment]
+        scoring.score = lambda body, local=None, other=None: orig(body, chat=chat)  # type: ignore[assignment]
         r = TestClient(main.app).post("/score", json=REQ.model_dump(mode="json"))
     finally:
         scoring.score = orig  # type: ignore[assignment]
@@ -192,3 +192,33 @@ def test_local_chat_reads_a_llama_cpp_reply(monkeypatch: pytest.MonkeyPatch) -> 
 def test_no_local_url_means_hosted_only(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scoring, "LOCAL_MODEL_URL", "")
     assert scoring.provider() is None
+
+
+def test_invalid_twice_tries_the_next_hosted_model_once() -> None:
+    hosted, hcalls = replies('{"score": 4, "confidence": 0.8, "evidence_ids": []}', "no json")
+    asked: list = []
+
+    def other(messages, run_id, exclude):
+        asked.append(exclude)
+        return LLMResponse(ok=True, model="m/stronger", content=GOOD, tokens_in=1, tokens_out=1)
+
+    out = scoring.score(REQ, hosted, other=other)
+    assert out.score.score == 3.5 and out.score.model == "hosted:m/stronger" and out.fallback
+    assert len(hcalls) == 2 and asked == [["m/x:free"]] and len(out.calls) == 3
+
+
+def test_next_model_invalid_too_means_abstain_with_both_reasons() -> None:
+    hosted, _ = replies("nope", "nope")
+
+    def other(messages, run_id, exclude):
+        return LLMResponse(ok=True, model="m/stronger", content="still nope")
+
+    s = scoring.score(REQ, hosted, other=other).score
+    assert s.abstained and "next model (m/stronger) also invalid" in s.abstain_reason
+
+
+def test_an_unavailable_model_does_not_trigger_the_quality_retry() -> None:
+    hosted, _ = replies(None)
+    called: list = []
+    out = scoring.score(REQ, hosted, other=lambda *a: called.append(a))
+    assert out.score.abstained and called == []

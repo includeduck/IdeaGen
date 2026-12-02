@@ -14,23 +14,17 @@ from idea_schemas import TraceKind, TraceRecord
 from idea_schemas.examples import VERDICT, VERDICT_REQUEST
 from src import cases, harness
 
-CASES = [
-    {
-        "id": "v01",
-        "goal": "portfolio",
-        "scores": {d: [4.0, 0.8] for d in cases.Dimension},
-        "label": "GO",
-    },
-    {
-        "id": "v02",
-        "goal": "startup",
-        "scores": {d: [1.0, 0.8] for d in cases.Dimension},
-        "label": "NO-GO",
-    },
-    {"id": "v03", "goal": "startup", "scores": {d: [3.0, 0.6] for d in cases.Dimension}},
+CASES = [  # v01-v03 have been run (frozen requests); v04 has not
+    {"id": "v01", "title": "a", "text": "a", "profile": "portfolio_10h", "label": "GO"},
+    {"id": "v02", "title": "b", "text": "b", "profile": "startup_20h", "label": "NO-GO"},
+    {"id": "v03", "title": "c", "text": "c", "profile": "course_6h"},
+    {"id": "v04", "title": "d", "text": "d", "profile": "course_6h", "label": "GO"},
 ]
-for c in CASES:
-    c["scores"] = {d.value: v for d, v in c["scores"].items()}
+
+
+def frozen(case_id: str) -> dict[str, Any]:
+    req = VERDICT_REQUEST.model_copy(update={"run_id": f"run_eval{case_id}"})
+    return {"case_id": case_id, "request": req.model_dump(mode="json")}
 
 
 @pytest.fixture
@@ -52,6 +46,9 @@ def data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         json.dumps({"recall@5": 0.75, "mrr@10": 0.75, "hit@1": 0.5})
     )
     (tmp_path / "verdict/labelled_set.yaml").write_text(yaml.safe_dump({"cases": CASES}))
+    (tmp_path / "verdict/requests.jsonl").write_text(
+        "".join(json.dumps(frozen(c)) + chr(10) for c in ("v01", "v02", "v03"))
+    )
     monkeypatch.setattr(harness, "DATA", tmp_path)
     monkeypatch.setattr(harness, "MIN_LABELLED", 2)
     return tmp_path
@@ -117,7 +114,8 @@ def test_a_healthy_night_passes_and_is_stored(data: Path) -> None:
     assert r["retrieval"]["queries"] == 2
     assert r["retrieval"]["metrics"] == {"recall@5": 1.0, "mrr@10": 1.0, "hit@1": 1.0}
     v = r["verdict"]
-    assert v["cases"] == 3 and v["labelled"] == 2 and v["confusion"]["accuracy"] == 1.0
+    assert v["cases"] == 4 and v["run"] == 3 and v["labelled"] == 2  # v04 not run yet
+    assert v["confusion"]["accuracy"] == 1.0
     assert r["replay"] == {"replayed": 1, "mismatches": [], "ok": True}
     assert r["drift"]["runs"]["fallback_rate"] == 0.5
     assert any("hackernews" in w for w in r["drift"]["warnings"])  # stale source
@@ -162,11 +160,20 @@ def test_a_broken_check_is_a_failure_not_a_crash(data: Path) -> None:
     assert r["retrieval"]["ok"] and "drift skipped" in r["drift"]["warnings"][0]
 
 
-def test_every_seed_case_builds_a_valid_request() -> None:
+def test_the_real_tuning_set_is_well_formed_and_excluded_from_training() -> None:
     root = Path(__file__).resolve().parents[3]
     all_cases = cases.load(root / "eval/verdict/labelled_set.yaml")
-    assert len(all_cases) >= 30
-    assert len({c["id"] for c in all_cases}) == len(all_cases)
+    assert len(all_cases) >= 30 and len({c["id"] for c in all_cases}) == len(all_cases)
+    ids = (root / "eval/verdict/labelled_idea_ids.txt").read_text().split()
+    assert ids == [c["idea_id"] for c in all_cases]  # the M10t exclusion list matches the set
     for c in all_cases:
-        assert cases.to_request(c).gate_inputs.n_sources == c["sources"]
+        assert c["profile"] in cases.PROFILES and c["title"] and c["text"]
         assert c.get("label") in (None, *cases.LABELS)
+        if "request" in c:
+            assert cases.to_request(c).idea_id == c["idea_id"]
+
+
+def test_go_on_nogo_is_counted_on_its_own() -> None:
+    c = cases.confusion([("NO-GO", "GO"), ("NO-GO", "NO-GO"), ("GO", "GO"), ("PIVOT", "GO")])
+    assert c["go_on_nogo"] == 1 and c["go_on_nogo_rate"] == 0.5 and c["accuracy"] == 0.5
+    assert "GO-on-NO-GO=1" in cases.format_matrix(c)

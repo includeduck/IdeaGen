@@ -103,3 +103,59 @@ def test_slope_and_labels() -> None:
 def test_kmeans_is_deterministic() -> None:
     x = np.random.default_rng(0).normal(size=(60, 5))
     assert (nm.kmeans(x, 4) == nm.kmeans(x, 4)).all()
+
+
+# ---------------------------------------------------------------- start-up retry (cold start)
+
+
+def test_build_retries_until_postgres_is_up(monkeypatch) -> None:
+    """Postgres refuses twice (cold start), then works: the niches get built and /ready turns
+    true without anyone calling /rebuild."""
+    import threading
+
+    from fastapi.testclient import TestClient
+    from src import main
+
+    calls = {"n": 0}
+
+    def load() -> list[nm.Card]:
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise ConnectionError("connection refused")
+        return corpus()
+
+    monkeypatch.setattr(main, "load_cards", load)
+    monkeypatch.setattr(main, "RETRY_FIRST_S", 0.01)
+    monkeypatch.setattr(
+        main, "_state", {"niches": [], "by_card": {}, "built_at": None, "error": None}
+    )
+    stop = threading.Event()
+    main.build_until_ready(stop)
+    assert calls["n"] == 3 and main._state["niches"] and main._state["error"] is None
+    with TestClient(main.app) as tc:  # the app's own start-up thread finds them built too
+        assert tc.get("/ready").json()["ready"] is True
+        assert tc.get("/niches").json()["error"] is None
+
+
+def test_empty_kb_keeps_retrying_and_stop_ends_it(monkeypatch) -> None:
+    import threading
+
+    from src import main
+
+    seen = []
+    stop = threading.Event()
+
+    def load() -> list[nm.Card]:
+        seen.append(1)
+        if len(seen) == 2:
+            stop.set()  # e.g. the pod shuts down while the KB is still empty
+        return []
+
+    monkeypatch.setattr(main, "load_cards", load)
+    monkeypatch.setattr(main, "RETRY_FIRST_S", 0.01)
+    monkeypatch.setattr(
+        main, "_state", {"niches": [], "by_card": {}, "built_at": None, "error": None}
+    )
+    main.build_until_ready(stop)
+    assert len(seen) == 2 and main._state["niches"] == []
+    assert main._state["error"] == "knowledge base has no cards yet"

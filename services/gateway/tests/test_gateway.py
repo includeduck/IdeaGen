@@ -314,3 +314,62 @@ def test_evidence_lookup_validates_and_proxies_to_kb(env: Any) -> None:
         assert tc.get("/evidence", params={"ids": too_many}, headers=h).status_code == 422
     finally:
         clients.kb._client = None
+
+
+def test_sse_streams_agent_steps_from_the_trace(env: Any) -> None:
+    tc, _, _ = env
+    h = _login(tc)
+    tc.put("/profile", json=PROFILE, headers=h)
+    tc.post("/validate", json={"title": "Mine", "description": "my private idea text"}, headers=h)
+    recs = [
+        {
+            "run_id": "run_1",
+            "step_id": 1,
+            "agent": "orchestrator",
+            "kind": "decision",
+            "tool": "state",
+            "output": "assess",
+            "ts": T,
+        },
+        {
+            "run_id": "run_1",
+            "step_id": 2,
+            "agent": "demand_scorer",
+            "kind": "llm_call",
+            "tool": "score",
+            "output": "score 3.5",
+            "tokens_in": 100,
+            "tokens_out": 20,
+            "cost_usd": 0.002,
+            "ts": T,
+        },
+    ]
+    clients.agentops._client = httpx.Client(
+        transport=httpx.MockTransport(
+            lambda r: httpx.Response(
+                200,
+                json={
+                    "run_id": "run_1",
+                    "records": recs,
+                    "total_cost_usd": 0.002,
+                    "total_latency_ms": 0,
+                },
+            )
+        ),
+        base_url="http://m13",
+    )
+    token = h["Authorization"].split()[1]
+    with tc.stream("GET", f"/runs/run_1/events?access_token={token}") as r:
+        text = "".join(r.iter_text())
+    kinds = [line.split(": ", 1)[1] for line in text.splitlines() if line.startswith("event: ")]
+    assert kinds == [
+        "run_started",
+        "decision",
+        "agent_started",
+        "llm_call",
+        "verdict",
+        "run_finished",
+    ]
+    llm = [json.loads(line[6:]) for line in text.splitlines() if line.startswith("data: ")][3]
+    assert llm["agent"] == "demand_scorer" and llm["spent_usd"] == 0.002
+    assert "120 tokens" in llm["message"]

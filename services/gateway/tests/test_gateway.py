@@ -26,6 +26,7 @@ class FakeM2:
         self.profiles: dict[str, dict[str, Any]] = {}
         self.runs: dict[str, dict[str, Any]] = {}
         self.ideas: dict[str, str] = {}
+        self.versions: dict[str, list[dict[str, Any]]] = {}
 
     def handle(self, req: httpx.Request) -> httpx.Response:
         p, m = req.url.path, req.method
@@ -52,7 +53,14 @@ class FakeM2:
         if (m, p) == ("POST", "/ideas"):
             iid = f"idea_{len(self.ideas) + 1}"
             self.ideas[iid] = body["user_id"]
+            self._version(iid, body["text"], "")
             return httpx.Response(201, json={"idea_id": iid, "version": 1})
+        if p.startswith("/ideas/") and p.endswith("/versions"):
+            iid = p.split("/")[2]
+            if m == "POST":
+                v = self._version(iid, body["text"], body.get("change_note", ""))
+                return httpx.Response(201, json={"idea_id": iid, "version": v})
+            return httpx.Response(200, json=self.versions.get(iid, []))
         if p.endswith("/owner"):
             key = p.split("/")[2]
             owner = self.ideas.get(key) or self.runs.get(key, {}).get("user_id")
@@ -62,9 +70,9 @@ class FakeM2:
             self.runs[rid] = {
                 "user_id": body["user_id"],
                 "run_id": rid,
-                "kind": "validate",
+                "kind": body.get("kind", "validate"),
                 "status": "done",
-                "idea_id": body["idea_id"],
+                "idea_id": body.get("idea_id"),
                 "version": 1,
                 "created_at": T,
                 "updated_at": T,
@@ -82,6 +90,22 @@ class FakeM2:
             return httpx.Response(200, json={"ready": True})
         return httpx.Response(500, json={"detail": f"unexpected {m} {p}"})
 
+    def _version(self, iid: str, text: str, note: str) -> int:
+        vs = self.versions.setdefault(iid, [])
+        v = len(vs) + 1
+        verdict = VERDICT.model_copy(update={"idea_id": iid, "version": v}).model_dump(mode="json")
+        vs.append(
+            {
+                "idea_id": iid,
+                "version": v,
+                "text": text,
+                "change_note": note,
+                "created_at": T,
+                "verdict": verdict,
+            }
+        )
+        return v
+
 
 @pytest.fixture
 def env() -> Iterator[tuple[TestClient, FakeM2, list[dict[str, Any]]]]:
@@ -90,7 +114,19 @@ def env() -> Iterator[tuple[TestClient, FakeM2, list[dict[str, Any]]]]:
     def m3(req: httpx.Request) -> httpx.Response:
         if req.url.path == "/ready":
             return httpx.Response(200)
-        started.append(json.loads(req.content))
+        body = json.loads(req.content)
+        started.append({"_path": req.url.path, **body})
+        if req.url.path == "/challenge":
+            v = VERDICT.model_copy(update={"idea_id": body["idea_id"], "version": 2})
+            return httpx.Response(
+                200,
+                json={
+                    "outcome": "removed",
+                    "reason": "unsupported",
+                    "evidence_ids": [],
+                    "verdict": v.model_dump(mode="json"),
+                },
+            )
         return httpx.Response(202, json={"status": "queued"})
 
     clients.profile._client = httpx.Client(
@@ -201,10 +237,9 @@ def test_run_rate_limit(env: Any) -> None:
     assert codes[:3] == [202, 202, 202] and codes[3] == 429
 
 
-def test_metrics_and_not_yet_built(env: Any) -> None:
+def test_metrics(env: Any) -> None:
     tc, _, _ = env
-    h = _login(tc)
-    assert tc.post("/discover", json={}, headers=h).status_code == 501
+    _login(tc)
     m = tc.get("/metrics")
     assert m.status_code == 200 and "gateway_requests_total" in m.text
 
@@ -373,3 +408,92 @@ def test_sse_streams_agent_steps_from_the_trace(env: Any) -> None:
     llm = [json.loads(line[6:]) for line in text.splitlines() if line.startswith("data: ")][3]
     assert llm["agent"] == "demand_scorer" and llm["spent_usd"] == 0.002
     assert "120 tokens" in llm["message"]
+
+
+def _ready_user(tc: TestClient, email: str = "a@example.com") -> dict[str, str]:
+    h = _login(tc, email)
+    tc.put("/profile", json=PROFILE, headers=h)
+    return h
+
+
+def test_discover_starts_a_discover_run_with_a_capped_count(env: Any) -> None:
+    tc, m2, started = env
+    h = _ready_user(tc)
+    r = tc.post("/discover", json={"niche": "edtech", "count": 10}, headers=h)
+    assert r.status_code == 202
+    assert started[0]["kind"] == "discover" and started[0]["count"] == 3
+    assert started[0]["user_id"] == "u_1" and started[0]["niche"] == "edtech"
+    assert m2.runs[r.json()["run_id"]]["kind"] == "discover"
+
+
+def test_answer_and_approve_are_owner_only_proxies(env: Any) -> None:
+    tc, _, started = env
+    h = _ready_user(tc)
+    rid = tc.post(
+        "/validate", json={"title": "Mine", "description": "my private idea"}, headers=h
+    ).json()["run_id"]
+    assert (
+        tc.post(
+            f"/runs/{rid}/answer", json={"question_id": "q", "answer": "20"}, headers=h
+        ).status_code
+        == 200
+    )
+    assert started[-1]["_path"].endswith("/answer")
+    other = _ready_user(tc, "b@example.com")
+    assert (
+        tc.post(
+            f"/runs/{rid}/approve", json={"approval_id": "ap", "approve": True}, headers=other
+        ).status_code
+        == 404
+    )
+
+
+def test_whatif_applies_a_suggestion_as_a_new_version(env: Any) -> None:
+    tc, m2, started = env
+    h = _ready_user(tc)
+    tc.post("/validate", json={"title": "Lecture cards", "description": "flashcards"}, headers=h)
+    r = tc.post("/ideas/idea_1/whatif", json={"version": 1, "suggestion_index": 0}, headers=h)
+    assert r.status_code == 202
+    v2 = m2.versions["idea_1"][1]
+    assert v2["version"] == 2 and "Raise competition" in v2["text"]
+    assert v2["change_note"].startswith("what-if on v1")
+    assert started[-1]["version"] == 2 and started[-1]["kind"] == "validate"
+    bad = tc.post("/ideas/idea_1/whatif", json={"version": 1, "suggestion_index": 9}, headers=h)
+    assert bad.status_code == 422
+
+
+def test_challenge_goes_to_the_orchestrator(env: Any) -> None:
+    tc, _, started = env
+    h = _ready_user(tc)
+    tc.post("/validate", json={"title": "Lecture cards", "description": "flashcards"}, headers=h)
+    r = tc.post(
+        "/ideas/idea_1/challenge",
+        json={"version": 1, "dimension": "demand_pain", "claim": "x"},
+        headers=h,
+    )
+    assert r.status_code == 200 and r.json()["outcome"] == "removed"
+    assert started[-1]["_path"] == "/challenge" and started[-1]["dimension"] == "demand_pain"
+
+
+def test_compare_two_versions_on_all_six_dimensions(env: Any) -> None:
+    tc, _, _ = env
+    h = _ready_user(tc)
+    tc.post("/validate", json={"title": "Lecture cards", "description": "flashcards"}, headers=h)
+    tc.post(
+        "/ideas/idea_1/whatif",
+        json={"version": 1, "custom_change": "narrow to one course"},
+        headers=h,
+    )
+    r = tc.get("/compare", params={"a": "idea_1:1", "b": "idea_1:2"}, headers=h)
+    assert r.status_code == 200
+    body = r.json()
+    assert [row["dimension"] for row in body["rows"]] == [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning",
+    ]
+    assert body["a"]["version"] == 1 and body["b"]["version"] == 2
+    assert tc.get("/compare", params={"a": "idea_1", "b": "idea_1:2"}, headers=h).status_code == 422

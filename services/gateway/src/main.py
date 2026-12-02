@@ -17,8 +17,16 @@ import jwt
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
-from idea_schemas import EvidenceItem, StudentProfile
+from idea_schemas import Dimension, EvidenceItem, StudentProfile
 from idea_schemas.api.gateway import (
+    AnswerRequest,
+    ApproveRequest,
+    ChallengeRequest,
+    ChallengeResponse,
+    CompareResponse,
+    CompareRow,
+    CompareSide,
+    DiscoverRequest,
     EventType,
     IdeaSummary,
     IdeaVersionOut,
@@ -31,6 +39,7 @@ from idea_schemas.api.gateway import (
     RunStatus,
     TokenResponse,
     ValidateRequest,
+    WhatIfApplyRequest,
 )
 from idea_schemas.api.internal import Health, Ready
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
@@ -42,6 +51,8 @@ from .clients import agentops, kb, orchestrator, profile
 
 RUN_BUDGET_USD = float(os.environ.get("RUN_BUDGET_USD", "0.15"))
 RUBRICS_VERSION = os.environ.get("RUBRICS_VERSION", "r1")
+DISCOVER_MAX_IDEAS = int(os.environ.get("DISCOVER_MAX_IDEAS", "3"))
+CHALLENGE_TIMEOUT = 120.0
 SSE_POLL_S = float(os.environ.get("SSE_POLL_S", "1.0"))
 SSE_MAX_S = float(os.environ.get("SSE_MAX_S", "300"))
 TERMINAL = {RunStatus.DONE, RunStatus.FAILED, RunStatus.STOPPED_BUDGET}
@@ -179,24 +190,30 @@ def _own_run(run_id: str, uid: str) -> None:
         raise HTTPException(status_code=404, detail="run not found")
 
 
-@app.post("/validate", status_code=202)
-def validate(body: ValidateRequest, uid: UserId) -> RunCreated:
-    ratelimit.enforce(ratelimit.runs, uid)
+def _student(uid: str) -> StudentProfile:
     r = profile.call("GET", f"/profiles/{uid}")
     if r.status_code == 404:
-        raise HTTPException(status_code=409, detail="save your profile before validating an idea")
-    student = StudentProfile.model_validate(r.json())
-    text = f"{body.title}\n\n{body.description}"
-    if body.idea_id:
-        _own_idea(body.idea_id, uid)
+        raise HTTPException(status_code=409, detail="save your profile before starting a run")
+    return StudentProfile.model_validate(r.json())
+
+
+def _start_validate(
+    uid: str,
+    student: StudentProfile,
+    idea_id: str | None,
+    title: str,
+    text: str,
+    change_note: str,
+    request: dict[str, Any],
+) -> RunCreated:
+    """Create (a new version of) the idea, a run in M2, and start Validate in M3."""
+    if idea_id:
         ref = profile.json(
-            "POST", f"/ideas/{body.idea_id}/versions", json={"text": text, "change_note": ""}
+            "POST", f"/ideas/{idea_id}/versions", json={"text": text, "change_note": change_note}
         )
     else:
         ref = profile.json(
-            "POST",
-            "/ideas",
-            json={"user_id": uid, "title": body.title, "origin": "own", "text": text},
+            "POST", "/ideas", json={"user_id": uid, "title": title, "origin": "own", "text": text}
         )
     run = profile.json(
         "POST",
@@ -209,7 +226,7 @@ def validate(body: ValidateRequest, uid: UserId) -> RunCreated:
             "budget_usd": RUN_BUDGET_USD,
             "profile_version": student.profile_version,
             "rubrics_version": RUBRICS_VERSION,
-            "request": body.model_dump(mode="json"),
+            "request": request,
         },
     )
     orchestrator.json(
@@ -219,9 +236,10 @@ def validate(body: ValidateRequest, uid: UserId) -> RunCreated:
         json={
             "run_id": run["run_id"],
             "kind": "validate",
+            "user_id": uid,
             "idea_id": ref["idea_id"],
             "version": ref["version"],
-            "title": body.title,
+            "title": title,
             "text": text,
             "profile": student.model_dump(mode="json"),
             "budget_usd": RUN_BUDGET_USD,
@@ -229,6 +247,58 @@ def validate(body: ValidateRequest, uid: UserId) -> RunCreated:
         },
     )
     RUNS_STARTED.labels("validate").inc()
+    return RunCreated(run_id=run["run_id"], status=RunStatus.QUEUED)
+
+
+@app.post("/validate", status_code=202)
+def validate(body: ValidateRequest, uid: UserId) -> RunCreated:
+    ratelimit.enforce(ratelimit.runs, uid)
+    student = _student(uid)
+    if body.idea_id:
+        _own_idea(body.idea_id, uid)
+    return _start_validate(
+        uid,
+        student,
+        body.idea_id,
+        body.title,
+        f"{body.title}\n\n{body.description}",
+        "",
+        body.model_dump(mode="json"),
+    )
+
+
+@app.post("/discover", status_code=202)
+def discover(body: DiscoverRequest, uid: UserId) -> RunCreated:
+    ratelimit.enforce(ratelimit.runs, uid)
+    student = _student(uid)
+    run = profile.json(
+        "POST",
+        "/runs",
+        json={
+            "user_id": uid,
+            "kind": "discover",
+            "budget_usd": RUN_BUDGET_USD,
+            "profile_version": student.profile_version,
+            "rubrics_version": RUBRICS_VERSION,
+            "request": body.model_dump(mode="json"),
+        },
+    )
+    orchestrator.json(
+        "POST",
+        f"/runs/{run['run_id']}/start",
+        ok=(200, 202),
+        json={
+            "run_id": run["run_id"],
+            "kind": "discover",
+            "user_id": uid,
+            "profile": student.model_dump(mode="json"),
+            "budget_usd": RUN_BUDGET_USD,
+            "rubrics_version": RUBRICS_VERSION,
+            "niche": body.niche,
+            "count": min(body.count, DISCOVER_MAX_IDEAS),
+        },
+    )
+    RUNS_STARTED.labels("discover").inc()
     return RunCreated(run_id=run["run_id"], status=RunStatus.QUEUED)
 
 
@@ -394,25 +464,131 @@ def list_versions(idea_id: str, uid: UserId) -> list[IdeaVersionOut]:
     ]
 
 
-# ---------------------------------------------------------------- not built yet
+# ---------------------------------------------------------------- answer, approve (U4, U5)
 
 
-def _later(day: str) -> Callable[..., JSONResponse]:
-    def handler(uid: UserId) -> JSONResponse:
-        return JSONResponse(
-            {"error": "not_implemented", "detail": f"arrives on {day} (see the plan)"},
-            status_code=501,
+@app.post("/runs/{run_id}/answer")
+def answer(run_id: str, body: AnswerRequest, uid: UserId) -> Run:
+    _own_run(run_id, uid)
+    orchestrator.json(
+        "POST", f"/runs/{run_id}/answer", ok=(200, 202), json=body.model_dump(mode="json")
+    )
+    return Run.model_validate(profile.json("GET", f"/runs/{run_id}"))
+
+
+@app.post("/runs/{run_id}/approve")
+def approve(run_id: str, body: ApproveRequest, uid: UserId) -> Run:
+    _own_run(run_id, uid)
+    orchestrator.json(
+        "POST", f"/runs/{run_id}/approve", ok=(200, 202), json=body.model_dump(mode="json")
+    )
+    return Run.model_validate(profile.json("GET", f"/runs/{run_id}"))
+
+
+# ---------------------------------------------------------------- challenge, what-if (U7, U8)
+
+
+@app.post("/ideas/{idea_id}/challenge")
+def challenge(idea_id: str, body: ChallengeRequest, uid: UserId) -> ChallengeResponse:
+    _own_idea(idea_id, uid)
+    ratelimit.enforce(ratelimit.runs, uid)
+    data = orchestrator.json(
+        "POST",
+        "/challenge",
+        timeout=CHALLENGE_TIMEOUT,
+        json={
+            "user_id": uid,
+            "idea_id": idea_id,
+            "version": body.version,
+            "dimension": body.dimension.value,
+            "claim": body.claim,
+        },
+    )
+    return ChallengeResponse.model_validate(data)
+
+
+@app.post("/ideas/{idea_id}/whatif", status_code=202)
+def whatif(idea_id: str, body: WhatIfApplyRequest, uid: UserId) -> RunCreated:
+    """Apply one "what would make this GO" suggestion (or a custom change) as a new version;
+    the scorers and the engine run again on it (U7)."""
+    _own_idea(idea_id, uid)
+    ratelimit.enforce(ratelimit.runs, uid)
+    versions = [
+        IdeaVersionOut.model_validate(x) for x in profile.json("GET", f"/ideas/{idea_id}/versions")
+    ]
+    base = next((v for v in versions if v.version == body.version), None)
+    if base is None:
+        raise HTTPException(status_code=404, detail="no such version")
+    if body.custom_change:
+        change = body.custom_change
+    elif body.suggestion_index is not None and base.verdict is not None:
+        sugg = base.verdict.what_would_make_go
+        if body.suggestion_index >= len(sugg):
+            raise HTTPException(status_code=422, detail="no such suggestion")
+        change = sugg[body.suggestion_index].change
+    else:
+        raise HTTPException(status_code=422, detail="give suggestion_index or custom_change")
+    title = base.text.split("\n", 1)[0][:200]
+    text = f"{base.text}\n\nChange applied (what-if): {change}"
+    return _start_validate(
+        uid,
+        _student(uid),
+        idea_id,
+        title,
+        text,
+        f"what-if on v{base.version}: {change}"[:500],
+        body.model_dump(mode="json"),
+    )
+
+
+# ---------------------------------------------------------------- compare (U9)
+
+
+def _side(ref: str, uid: str) -> tuple[CompareSide, IdeaVersionOut]:
+    try:
+        idea_id, ver = ref.rsplit(":", 1)
+        version = int(ver)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="use ?a=idea_x:1&b=idea_y:2") from exc
+    _own_idea(idea_id, uid)
+    v = next(
+        (
+            x
+            for x in (
+                IdeaVersionOut.model_validate(y)
+                for y in profile.json("GET", f"/ideas/{idea_id}/versions")
+            )
+            if x.version == version
+        ),
+        None,
+    )
+    if v is None or v.verdict is None:
+        raise HTTPException(status_code=404, detail=f"{ref} has no verdict yet")
+    title = v.text.split("\n", 1)[0][:200]
+    return CompareSide(
+        idea_id=idea_id,
+        version=version,
+        title=title,
+        verdict=v.verdict.verdict,
+        score=v.verdict.score,
+    ), v
+
+
+@app.get("/compare")
+def compare(a: str, b: str, uid: UserId) -> CompareResponse:
+    sa, va = _side(a, uid)
+    sb, vb = _side(b, uid)
+    assert va.verdict and vb.verdict
+    by_a = {s.dimension: s for s in va.verdict.scores}
+    by_b = {s.dimension: s for s in vb.verdict.scores}
+    rows = [
+        CompareRow(
+            dimension=d,
+            a_score=by_a[d].score,
+            b_score=by_b[d].score,
+            a_confidence=by_a[d].confidence,
+            b_confidence=by_b[d].confidence,
         )
-
-    return handler
-
-
-for _path, _day in [
-    ("/discover", "Day 5"),
-    ("/runs/{run_id}/answer", "Day 4"),
-    ("/runs/{run_id}/approve", "Day 4"),
-    ("/ideas/{idea_id}/challenge", "Day 4"),
-    ("/ideas/{idea_id}/whatif", "Day 5"),
-]:
-    app.add_api_route(_path, _later(_day), methods=["POST"], include_in_schema=False)
-app.add_api_route("/compare", _later("Day 5"), methods=["GET"], include_in_schema=False)
+        for d in Dimension
+    ]
+    return CompareResponse(a=sa, b=sb, rows=rows)

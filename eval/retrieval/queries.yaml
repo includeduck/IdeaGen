@@ -1,0 +1,129 @@
+# Hand-written retrieval queries (brief M6: >= 20). Each lists the cards judged relevant:
+# the answer key for recall@5 / MRR@10.
+#
+# How labels were made: for each query, the top 10 of vector-only, keyword-only, hybrid and
+# hybrid+rerank retrieval were pooled; each pooled card was judged relevant (it is about what the query
+# asks) or not. Cards nobody retrieved cannot be labelled, so absolute recall is optimistic;
+# the comparison between methods is what matters. See docs/ai-usage-log.md for who judged.
+#
+# owner: wasay (q01-q10), rayyan (q11-q20, to be added)
+version: 1
+queries:
+- id: q01
+  query: students struggle to study from long lecture videos
+  relevant:
+  - card_02d56f04e9835d84
+  - card_2365c34cae0ca8c9
+  - card_99018debd285c09b
+  - card_ab8f4204823e68cc
+  - card_b3c0c4eee5fcbe84
+  labelled_by: claude (AI); human check pending
+- id: q02
+  query: automate invoices and payment reminders for small businesses
+  relevant:
+  - card_1f53f823b13c876c
+  - card_434ca990a165a82e
+  - card_46b9ab2844daa19b
+  - card_8cb11174f525c4b6
+  - card_a1e95ecd17a06628
+  - card_a65359015af9f6f1
+  - card_c3d430ece897feff
+  - card_e89adbaacb8199ac
+  - card_fa4a2bcc0d569026
+  labelled_by: claude (AI); human check pending
+- id: q03
+  query: self-hosted open source alternative to a paid SaaS product
+  relevant:
+  - card_2796b4cf3914fbdb
+  - card_342567baaf56b46d
+  - card_3e43a29fe287e7b6
+  - card_737ebf38aaec0181
+  - card_cc3f8320b35396a7
+  labelled_by: claude (AI); human check pending
+- id: q04
+  query: AI agent that validates or researches startup ideas
+  relevant:
+  - card_03e8ab6bd9228890
+  - card_0b409a80d0e52f1c
+  - card_320698db896632cb
+  - card_36951c76e4f16a99
+  - card_3ad3e5e0ca45de07
+  - card_487db69b60e0ee8d
+  - card_4fde59a7a52b8841
+  - card_57800f4d8076b93b
+  - card_6d06890004d32ffe
+  - card_772b746a185d1f22
+  - card_7df1abfd4109fde5
+  - card_8987d26042e5f6a6
+  - card_8d9fbc0abaa616d3
+  - card_a4bef737618934c2
+  - card_a6e7ee9c83ed393d
+  - card_aed767ae05ad3425
+  - card_afdbef26276d6d58
+  - card_b1cf40581f731119
+  - card_b8e6e46d7e98a747
+  - card_bcd47289baf80a4a
+  - card_bcf561f1a3c5d0ed
+  - card_e36a0e649e5a7c98
+  - card_f044776bc97ff223
+  - card_f370292c56f06361
+  - card_f6ac93bfa9b53f60
+  labelled_by: claude (AI); human check pending
+- id: q05
+  query: tools for testing and debugging APIs
+  relevant:
+  - card_250878e722774896
+  - card_7f0e7f1a5eb1e8eb
+  - card_9cc28dbd08f1159c
+  labelled_by: claude (AI); human check pending
+- id: q06
+  query: software for clinics, patients and healthcare scheduling
+  relevant:
+  - card_0a3d574f168c29d7
+  - card_0d929812339d37e4
+  - card_335aa9c61a599717
+  - card_434ca990a165a82e
+  - card_578e0135308b6a5c
+  - card_81337ae9309ef816
+  - card_acf31fe613f15998
+  - card_d95eed2ae71a991e
+  - card_dba06c1785c231a5
+  - card_ee18cc7dd1225f06
+  - card_f6397edb9c590fb0
+  labelled_by: claude (AI); human check pending
+- id: q07
+  query: monitoring and evaluating LLM applications in production
+  relevant:
+  - card_346efd80cd4cca16
+  - card_3d9245d99abd05a0
+  - card_6328ed5eafb6c5a4
+  - card_bba4a9b295ff87e2
+  - card_c78dd4defd8db421
+  - card_d8020978b5684f6b
+  - card_f1df1f40786692af
+  labelled_by: claude (AI); human check pending
+- id: q08
+  query: marketplace connecting freelancers or contractors with clients
+  relevant:
+  - card_48a3f574c961a8a5
+  - card_a77b730c2623fc2f
+  - card_f5595c5056df256c
+  labelled_by: claude (AI); human check pending
+- id: q09
+  query: personal finance, budgeting and saving money
+  relevant:
+  - card_0d9c54f7c4e11cc3
+  - card_48a4884c660afaa0
+  - card_4dca12456b0d6a37
+  - card_82947bd77be655e7
+  - card_91bf0befb1574ff9
+  - card_9f9b08ec68c9d6f8
+  - card_e913f984491e98a0
+  labelled_by: claude (AI); human check pending
+- id: q10
+  query: robots and automation for warehouses and logistics
+  relevant:
+  - card_294b88c46ce82361
+  - card_3bda1fc491e4c260
+  - card_6e394607427864a2
+  labelled_by: claude (AI); human check pending

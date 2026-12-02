@@ -17,3 +17,7 @@ data:
   VERDICT_CONFIG_PATH: /config/verdict.yaml
   RUN_BUDGET_USD: "0.15"
   RUBRICS_VERSION: r1
+  HOSTED_MODEL_BASE_URL: https://openrouter.ai/api/v1
+  HOSTED_MODEL_NAME: baidu/ernie-5.5-flash-preview:free
+  HOSTED_MODEL_FALLBACKS: nvidia/nemotron-3.5-lightning:free,recursive/flint-v1.0:free
+  HOSTED_MODEL_MAX_TOKENS: "2000"

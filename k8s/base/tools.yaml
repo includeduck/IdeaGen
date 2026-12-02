@@ -19,12 +19,12 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: tools
-          image: ideagen-registry:5050/stub:dev
+          image: ideagen-registry:5050/tools:dev
           ports: [{ name: http, containerPort: 8000 }]
           envFrom:
             - configMapRef: { name: app-config }
           env:
-            - { name: SERVICE_NAME, value: tools }
+            - { name: SCOUT_USER_AGENT, value: "IdeaGen/1.0 (CS4032 student project; research evidence scout)" }
           readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3, failureThreshold: 3 }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 3 }
           lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }  # keep serving while endpoints update

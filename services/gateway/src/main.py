@@ -8,6 +8,7 @@ workflows exist (plan Days 4-5).
 from __future__ import annotations
 
 import os
+import re
 import time
 from collections.abc import Callable, Iterator
 from typing import Annotated, Any
@@ -16,7 +17,7 @@ import jwt
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
-from idea_schemas import StudentProfile
+from idea_schemas import EvidenceItem, StudentProfile
 from idea_schemas.api.gateway import (
     EventType,
     IdeaSummary,
@@ -37,7 +38,7 @@ from starlette.routing import Match
 
 from . import auth, ratelimit
 from .auth import UserId
-from .clients import orchestrator, profile
+from .clients import kb, orchestrator, profile
 
 RUN_BUDGET_USD = float(os.environ.get("RUN_BUDGET_USD", "0.15"))
 RUBRICS_VERSION = os.environ.get("RUBRICS_VERSION", "r1")
@@ -311,6 +312,25 @@ def _ev(run: Run, seq: int, kind: EventType, ts: Any, msg: str) -> RunEvent:
         budget_usd=run.budget_usd,
         status=run.status,
     )
+
+
+# ---------------------------------------------------------------- evidence links (U6)
+
+
+EVIDENCE_ID = re.compile(r"^card_[A-Za-z0-9]+#c\d+$")
+
+
+@app.get("/evidence")
+def get_evidence(ids: Annotated[str, Query(max_length=4000)], uid: UserId) -> list[EvidenceItem]:
+    """Resolve citation ids on a verdict card to their quote, source and URL (asks M6).
+    Unknown ids are left out; the card shows them without a link."""
+    wanted = [i.strip() for i in ids.split(",") if i.strip()]
+    if not wanted or len(wanted) > 50 or not all(EVIDENCE_ID.match(i) for i in wanted):
+        raise HTTPException(status_code=422, detail="ids: 1-50 citation ids like card_8f21#c2")
+    return [
+        EvidenceItem.model_validate(x)
+        for x in kb.json("GET", "/evidence", params={"ids": ",".join(wanted)})
+    ]
 
 
 # ---------------------------------------------------------------- history (U9)

@@ -1,0 +1,53 @@
+# M4 scouts + M6i ingestion, nightly. The scouts (init container) fetch everything through M5
+# into a shared emptyDir as JSONL; the ingestion container (kb image) then dedupes, chunks,
+# embeds and upserts it. Run on demand with:
+#   kubectl -n idea-validator create job --from=cronjob/collect collect-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: collect
+  labels: { app: collect, app.kubernetes.io/part-of: ideagen }
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels: { app: collect, app.kubernetes.io/part-of: ideagen }
+        spec:
+          restartPolicy: Never
+          securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+          automountServiceAccountToken: false
+          initContainers:
+            - name: scouts
+              image: ideagen-registry:5050/scouts:dev
+              args: ["--source", "all", "--limit", "600", "--out", "/data/cards.jsonl"]
+              env:
+                - { name: TOOLS_URL, value: "http://tools:8000" }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+              resources:
+                requests: { cpu: 20m, memory: 64Mi }
+                limits: { cpu: 300m, memory: 256Mi }
+              volumeMounts: [{ name: data, mountPath: /data }]
+          containers:
+            - name: ingest
+              image: ideagen-registry:5050/kb:dev
+              command: ["python", "-m", "src.ingest", "/data/cards.jsonl"]
+              env:
+                - name: DATABASE_URL
+                  valueFrom: { secretKeyRef: { name: app-secrets, key: DATABASE_URL } }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+              resources:
+                requests: { cpu: 200m, memory: 384Mi }
+                limits: { cpu: "1", memory: 1Gi }
+              volumeMounts:
+                - { name: data, mountPath: /data, readOnly: true }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - { name: data, emptyDir: {} }
+            - { name: tmp, emptyDir: {} }

@@ -284,3 +284,33 @@ def test_read_timeout_is_not_retried() -> None:
     with pytest.raises(HTTPException):
         up.json("POST", "/users", json={})
     assert len(calls) == 1
+
+
+def test_evidence_lookup_validates_and_proxies_to_kb(env: Any) -> None:
+    tc, _, _ = env
+    asked: list[str] = []
+
+    def kb(req: httpx.Request) -> httpx.Response:
+        asked.append(req.url.params["ids"])
+        item = {
+            "evidence_id": "card_8f21#c2",
+            "card_id": "card_8f21",
+            "quote": "Export is slow",
+            "source": "hackernews",
+            "url": "https://news.ycombinator.com/item?id=1",
+            "retrieved_at": T,
+        }
+        return httpx.Response(200, json=[item])
+
+    clients.kb._client = httpx.Client(transport=httpx.MockTransport(kb), base_url="http://kb")
+    try:
+        h = _login(tc)
+        assert tc.get("/evidence?ids=card_8f21%23c2").status_code == 401
+        r = tc.get("/evidence", params={"ids": "card_8f21#c2,card_missing#c0"}, headers=h)
+        assert r.status_code == 200 and r.json()[0]["quote"] == "Export is slow"
+        assert asked == ["card_8f21#c2,card_missing#c0"]
+        assert tc.get("/evidence", params={"ids": "../etc/passwd"}, headers=h).status_code == 422
+        too_many = ",".join(f"card_a#c{i}" for i in range(51))
+        assert tc.get("/evidence", params={"ids": too_many}, headers=h).status_code == 422
+    finally:
+        clients.kb._client = None

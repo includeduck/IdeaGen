@@ -19,5 +19,8 @@ resources:
   - scorer.yaml
   - critic.yaml
   - agentops.yaml
+  - ui.yaml
+  - collect-cronjob.yaml
+  - networkpolicy.yaml
   - ingress.yaml
   - hpa.yaml

@@ -23,6 +23,18 @@ if ! kubectl -n $NS get secret app-secrets >/dev/null 2>&1; then
   echo "created app-secrets"
 fi
 
+# Optional third-party keys from the git-ignored .env (never committed). Only keys that are set
+# are copied into app-secrets; an empty value leaves the Secret as it is.
+if [ -f .env ]; then
+  for key in HOSTED_MODEL_API_KEY GITHUB_TOKEN; do
+    val=$(grep -E "^${key}=" .env | head -1 | cut -d= -f2-)
+    if [ -n "$val" ]; then
+      kubectl -n $NS patch secret app-secrets --type merge \
+        -p "{\"stringData\":{\"${key}\":\"${val}\"}}" >/dev/null && echo "synced ${key} into app-secrets"
+    fi
+  done
+fi
+
 # Verdict rules come from config/verdict.yaml (the same file the tests use).
 kubectl -n $NS create configmap verdict-config --from-file=verdict.yaml=config/verdict.yaml \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null

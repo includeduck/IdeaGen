@@ -1,0 +1,2 @@
+# idea-schemas is installed separately (it brings PyYAML)
+httpx==0.29.0

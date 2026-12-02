@@ -91,3 +91,31 @@ def test_replay_reproduces_the_recorded_verdict(client: TestClient) -> None:
     changed = {**same, "score": 66.0, "verdict": "PIVOT"}
     out = replay.replay("run_90", http=M11(changed))
     assert out["identical"] is False and out["differences"]["verdict"] == ("GO", "PIVOT")
+
+
+def test_eval_reports_are_stored_newest_first_and_shown(client: TestClient) -> None:
+    assert "No evaluation has run yet" in client.get("/dashboard").text
+    old = {"ts": "2026-12-01T02:00:00+00:00", "ok": True, "retrieval": {}, "verdict": {}}
+    new = {
+        "ts": "2026-12-02T02:00:00+00:00",
+        "ok": False,
+        "retrieval": {"ok": True, "metrics": {"recall@5": 0.6}, "baseline": {"recall@5": 0.56}},
+        "verdict": {
+            "ok": True,
+            "cases": 30,
+            "labelled": 0,
+            "note": None,
+            "confusion": {"n": 0, "accuracy": None, "macro_f1": None, "matrix": {"GO": {"GO": 0}}},
+        },
+        "replay": {"ok": False, "replayed": 3, "mismatches": [{"run_id": "run_1"}]},
+        "drift": {"warnings": ["<script>x</script> is stale"]},
+    }
+    for r in (old, new):
+        assert client.post("/eval/reports", json=r).status_code == 201
+    got = client.get("/eval/reports", params={"limit": 1}).json()
+    assert [x["ts"] for x in got] == [new["ts"]]
+    page = client.get("/dashboard").text
+    assert "FAIL" in page and "0.56" in page and "3 recorded decisions" in page
+    assert "<script>" not in page  # report text is escaped
+    assert client.post("/eval/reports", json={"ok": True}).status_code == 422
+    assert "eval_last_ok 0.0" in client.get("/metrics").text

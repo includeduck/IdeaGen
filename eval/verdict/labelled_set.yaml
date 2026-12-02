@@ -1,0 +1,523 @@
+# Verdict-tuning set (brief M11). Each case is one idea's scores and gate facts; a person writes
+# the verdict they would give in `label` (GO | PIVOT | NO-GO | INSUFFICIENT_EVIDENCE) and their
+# name in `labelled_by`. Label blind: do not run the engine first.
+#
+# Fields: goal (weights), hours_available (student's total hours), scores (dimension: [score 0-5,
+# confidence 0-1], or null = no evidence, abstained), sources / platforms (independent evidence),
+# build_hours (estimate), blockers (legal/safety), duplicate_of (an existing product, same users).
+#
+# Used by: python eval/verdict/tune.py (confusion matrix, threshold search) and the nightly
+# M13 harness (accuracy gate once >= 10 cases are labelled). Owner: wasay (v01-v15), rayyan
+# (v16-v30). Cases from real runs come from make_cases.py --from-traces.
+version: 1
+cases:
+- id: v01
+  goal: course_project
+  hours_available: 180
+  scores:
+    demand_pain: [3.5, 0.84]
+    competition: null
+    differentiation: [2.0, 0.75]
+    feasibility: [3.0, 0.83]
+    risk: [2.5, 0.9]
+    learning: [2.5, 0.85]
+  sources: 4
+  platforms: 3
+  build_hours: 159
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v02
+  goal: startup
+  hours_available: 360
+  scores:
+    demand_pain: [3.5, 0.54]
+    competition: [4.0, 0.68]
+    differentiation: [4.0, 0.86]
+    feasibility: [5.0, 0.62]
+    risk: [4.5, 0.83]
+    learning: [4.0, 0.5]
+  sources: 9
+  platforms: 2
+  build_hours: 182
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v03
+  goal: portfolio
+  hours_available: 180
+  scores:
+    demand_pain: [4.0, 0.73]
+    competition: [4.0, 0.45]
+    differentiation: [4.0, 0.66]
+    feasibility: [5.0, 0.88]
+    risk: [4.0, 0.61]
+    learning: [4.5, 0.81]
+  sources: 8
+  platforms: 2
+  build_hours: 146
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v04
+  goal: portfolio
+  hours_available: 180
+  scores:
+    demand_pain: [3.0, 0.6]
+    competition: [2.5, 0.89]
+    differentiation: [3.5, 0.77]
+    feasibility: [3.0, 0.46]
+    risk: [3.5, 0.76]
+    learning: [3.5, 0.5]
+  sources: 4
+  platforms: 4
+  build_hours: 119
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v05
+  goal: portfolio
+  hours_available: 240
+  scores:
+    demand_pain: [1.0, 0.49]
+    competition: [2.0, 0.82]
+    differentiation: [1.5, 0.67]
+    feasibility: [3.0, 0.8]
+    risk: [1.5, 0.55]
+    learning: [2.5, 0.82]
+  sources: 4
+  platforms: 2
+  build_hours: 86
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v06
+  goal: startup
+  hours_available: 120
+  scores:
+    demand_pain: [1.5, 0.78]
+    competition: [2.0, 0.8]
+    differentiation: [3.0, 0.68]
+    feasibility: [1.5, 0.46]
+    risk: [0.5, 0.76]
+    learning: [1.0, 0.63]
+  sources: 3
+  platforms: 4
+  build_hours: 51
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v07
+  goal: course_project
+  hours_available: 180
+  scores:
+    demand_pain: [1.5, 0.71]
+    competition: [1.5, 0.8]
+    differentiation: [1.5, 0.47]
+    feasibility: [3.0, 0.89]
+    risk: [2.5, 0.86]
+    learning: [2.5, 0.84]
+  sources: 5
+  platforms: 4
+  build_hours: 114
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v08
+  goal: startup
+  hours_available: 360
+  scores:
+    demand_pain: [4.5, 0.83]
+    competition: [2.5, 0.62]
+    differentiation: [3.0, 0.88]
+    feasibility: [3.5, 0.52]
+    risk: [3.5, 0.74]
+    learning: [4.0, 0.79]
+  sources: 9
+  platforms: 2
+  build_hours: 220
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v09
+  goal: portfolio
+  hours_available: 180
+  scores:
+    demand_pain: [3.5, 0.66]
+    competition: [3.0, 0.85]
+    differentiation: [4.0, 0.81]
+    feasibility: [3.0, 0.48]
+    risk: [1.5, 0.72]
+    learning: [3.5, 0.46]
+  sources: 9
+  platforms: 3
+  build_hours: 136
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v10
+  goal: course_project
+  hours_available: 360
+  scores:
+    demand_pain: [1.5, 0.51]
+    competition: [1.5, 0.78]
+    differentiation: [0.5, 0.53]
+    feasibility: [1.0, 0.72]
+    risk: [1.5, 0.67]
+    learning: [1.5, 0.61]
+  sources: 3
+  platforms: 2
+  build_hours: 232
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v11
+  goal: course_project
+  hours_available: 240
+  scores:
+    demand_pain: [2.5, 0.67]
+    competition: [3.5, 0.67]
+    differentiation: [3.0, 0.82]
+    feasibility: [3.0, 0.59]
+    risk: [4.5, 0.73]
+    learning: [3.5, 0.57]
+  sources: 6
+  platforms: 4
+  build_hours: 353
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v12
+  goal: course_project
+  hours_available: 120
+  scores:
+    demand_pain: [3.0, 0.56]
+    competition: [2.0, 0.75]
+    differentiation: [3.0, 0.79]
+    feasibility: [3.5, 0.66]
+    risk: [2.5, 0.72]
+    learning: [3.0, 0.61]
+  sources: 4
+  platforms: 4
+  build_hours: 106
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v13
+  goal: startup
+  hours_available: 360
+  scores:
+    demand_pain: [2.5, 0.74]
+    competition: null
+    differentiation: [2.5, 0.58]
+    feasibility: [5.0, 0.75]
+    risk: [4.0, 0.58]
+    learning: [3.5, 0.83]
+  sources: 5
+  platforms: 3
+  build_hours: 268
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v14
+  goal: course_project
+  hours_available: 360
+  scores:
+    demand_pain: [3.0, 0.62]
+    competition: [1.5, 0.79]
+    differentiation: [1.0, 0.67]
+    feasibility: [1.0, 0.86]
+    risk: [2.0, 0.69]
+    learning: [1.0, 0.53]
+  sources: 4
+  platforms: 2
+  build_hours: 420
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v15
+  goal: portfolio
+  hours_available: 360
+  scores:
+    demand_pain: [0.5, 0.84]
+    competition: [1.5, 0.51]
+    differentiation: [3.0, 0.84]
+    feasibility: [1.0, 0.52]
+    risk: [1.5, 0.53]
+    learning: [2.0, 0.84]
+  sources: 8
+  platforms: 4
+  build_hours: 281
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v16
+  goal: course_project
+  hours_available: 360
+  scores:
+    demand_pain: [4.0, 0.63]
+    competition: [4.5, 0.82]
+    differentiation: [4.0, 0.63]
+    feasibility: [4.5, 0.59]
+    risk: [4.0, 0.67]
+    learning: [4.0, 0.84]
+  sources: 3
+  platforms: 3
+  build_hours: 262
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v17
+  goal: startup
+  hours_available: 360
+  scores:
+    demand_pain: [4.5, 0.54]
+    competition: [5.0, 0.51]
+    differentiation: [2.5, 0.88]
+    feasibility: [4.0, 0.58]
+    risk: [4.5, 0.53]
+    learning: [4.5, 0.46]
+  sources: 8
+  platforms: 4
+  build_hours: 325
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v18
+  goal: startup
+  hours_available: 120
+  scores:
+    demand_pain: [1.5, 0.83]
+    competition: [1.0, 0.64]
+    differentiation: [1.0, 0.54]
+    feasibility: [0.5, 0.71]
+    risk: [2.5, 0.54]
+    learning: [2.5, 0.68]
+  sources: 1
+  platforms: 1
+  build_hours: 97
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v19
+  goal: startup
+  hours_available: 180
+  scores:
+    demand_pain: [3.0, 0.77]
+    competition: [2.5, 0.52]
+    differentiation: [4.5, 0.46]
+    feasibility: [4.0, 0.52]
+    risk: [4.0, 0.57]
+    learning: [4.5, 0.61]
+  sources: 6
+  platforms: 3
+  build_hours: 122
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v20
+  goal: portfolio
+  hours_available: 240
+  scores:
+    demand_pain: [3.0, 0.5]
+    competition: [2.5, 0.88]
+    differentiation: [1.5, 0.79]
+    feasibility: [4.0, 0.58]
+    risk: [2.5, 0.9]
+    learning: [2.0, 0.88]
+  sources: 4
+  platforms: 4
+  build_hours: 357
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v21
+  goal: startup
+  hours_available: 120
+  scores:
+    demand_pain: [5.0, 0.76]
+    competition: [4.0, 0.82]
+    differentiation: [3.0, 0.6]
+    feasibility: [5.0, 0.84]
+    risk: [5.0, 0.51]
+    learning: [5.0, 0.65]
+  sources: 7
+  platforms: 4
+  build_hours: 53
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v22
+  goal: startup
+  hours_available: 120
+  scores:
+    demand_pain: [3.0, 0.71]
+    competition: [2.0, 0.86]
+    differentiation: null
+    feasibility: [4.0, 0.61]
+    risk: [3.5, 0.77]
+    learning: [2.0, 0.75]
+  sources: 3
+  platforms: 3
+  build_hours: 37
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v23
+  goal: portfolio
+  hours_available: 360
+  scores:
+    demand_pain: [2.0, 0.59]
+    competition: [3.0, 0.54]
+    differentiation: [2.5, 0.56]
+    feasibility: [2.0, 0.7]
+    risk: [2.0, 0.47]
+    learning: [1.0, 0.6]
+  sources: 9
+  platforms: 4
+  build_hours: 189
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v24
+  goal: startup
+  hours_available: 360
+  scores:
+    demand_pain: [2.5, 0.54]
+    competition: [3.5, 0.51]
+    differentiation: [1.5, 0.7]
+    feasibility: [3.0, 0.48]
+    risk: [4.5, 0.56]
+    learning: [4.5, 0.61]
+  sources: 5
+  platforms: 2
+  build_hours: 130
+  blockers: []
+  duplicate_of: an existing app with the same features for the same users
+  label: null
+  labelled_by: null
+- id: v25
+  goal: startup
+  hours_available: 120
+  scores:
+    demand_pain: [5.0, 0.82]
+    competition: [3.5, 0.76]
+    differentiation: [4.0, 0.75]
+    feasibility: [4.0, 0.49]
+    risk: [5.0, 0.84]
+    learning: [5.0, 0.61]
+  sources: 9
+  platforms: 4
+  build_hours: 190
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v26
+  goal: portfolio
+  hours_available: 180
+  scores:
+    demand_pain: [1.5, 0.53]
+    competition: [2.0, 0.53]
+    differentiation: [1.5, 0.66]
+    feasibility: [1.0, 0.79]
+    risk: [2.5, 0.63]
+    learning: [2.5, 0.62]
+  sources: 1
+  platforms: 1
+  build_hours: 160
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v27
+  goal: course_project
+  hours_available: 180
+  scores:
+    demand_pain: [2.5, 0.84]
+    competition: [2.5, 0.79]
+    differentiation: [1.0, 0.88]
+    feasibility: [2.0, 0.47]
+    risk: [2.0, 0.49]
+    learning: [3.0, 0.87]
+  sources: 7
+  platforms: 4
+  build_hours: 122
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v28
+  goal: startup
+  hours_available: 180
+  scores:
+    demand_pain: [2.5, 0.82]
+    competition: [0.5, 0.7]
+    differentiation: [2.0, 0.48]
+    feasibility: [1.5, 0.47]
+    risk: [1.5, 0.54]
+    learning: [2.0, 0.87]
+  sources: 4
+  platforms: 3
+  build_hours: 68
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v29
+  goal: portfolio
+  hours_available: 240
+  scores:
+    demand_pain: [2.0, 0.82]
+    competition: [1.5, 0.52]
+    differentiation: [2.5, 0.73]
+    feasibility: [0.5, 0.87]
+    risk: [1.0, 0.6]
+    learning: [1.5, 0.9]
+  sources: 9
+  platforms: 2
+  build_hours: 122
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null
+- id: v30
+  goal: startup
+  hours_available: 360
+  scores:
+    demand_pain: [3.0, 0.84]
+    competition: [4.5, 0.69]
+    differentiation: [2.5, 0.67]
+    feasibility: [2.5, 0.6]
+    risk: [2.5, 0.74]
+    learning: [3.5, 0.61]
+  sources: 9
+  platforms: 2
+  build_hours: 219
+  blockers: []
+  duplicate_of: null
+  label: null
+  labelled_by: null

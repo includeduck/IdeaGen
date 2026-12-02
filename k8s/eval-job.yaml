@@ -1,0 +1,36 @@
+# M13 nightly evaluation (services/eval). Not part of the kustomize base: Jenkins' nightly build
+# runs scripts/check_eval.sh, which sets the image tag and applies this. Calls M6, M11 and M13
+# inside the namespace only (no internet; NetworkPolicy default-deny still applies).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eval
+  labels: { app: eval, app.kubernetes.io/part-of: ideagen }
+spec:
+  backoffLimit: 0                 # a failed evaluation is a result, not something to retry
+  activeDeadlineSeconds: 1500
+  ttlSecondsAfterFinished: 604800 # keep a week of finished Jobs for their logs
+  template:
+    metadata:
+      labels: { app: eval, app.kubernetes.io/part-of: ideagen }
+    spec:
+      restartPolicy: Never
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      automountServiceAccountToken: false
+      containers:
+        - name: eval
+          image: ideagen-registry:5050/eval:EVAL_TAG
+          envFrom:
+            - configMapRef: { name: app-config }
+          env:
+            - { name: EVAL_MIN_LABELLED, value: "10" }
+            - { name: EVAL_MIN_ACCURACY, value: "0.7" }
+            - { name: EVAL_RETRIEVAL_TOLERANCE, value: "0.05" }
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 200m, memory: 192Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }

@@ -1,15 +1,16 @@
-# Git history facts for the contribution table (origin/main 115cb21, 2026-12-02)
+# Git history facts for the contribution table (origin/main c580361, 2026-12-02)
 
 ## Non-merge commits on main by author
-    43	Muhammad Wasay Tariq
+    44	Muhammad Wasay Tariq
     15	Rayyan Hassan
 
 ## Lines added/removed on main by author (non-merge, excluding data/ and lock files)
-Muhammad Wasay Tariq: +27651 -542
+Muhammad Wasay Tariq: +27707 -543
 Rayyan (commits as 'Rayyan Hassan' and 'Syed Muhammad Rayyan Hassan'): +7747 -644
 
-## Pull requests (merged and open)
-#32 [OPEN] by includeduck; reviews:  | ci: run every service's tests in PR checks
+## Pull requests
+#33 [OPEN] by includeduck; reviews: rayyanhasan899 CHANGES_REQUESTED | docs: Day 6 report draft, evidence, decision records, README
+#32 [MERGED] by includeduck; reviews: rayyanhasan899 APPROVED | ci: run every service's tests in PR checks
 #31 [MERGED] by includeduck; reviews: rayyanhasan899 APPROVED, rayyanhasan899 CHANGES_REQUESTED | feat: Day 5 Discover debate, Challenge, gateway routes, nightly eval and verdict tuning set
 #30 [MERGED] by includeduck; reviews: rayyanhasan899 APPROVED, rayyanhasan899 CHANGES_REQUESTED | feat: Day 4 real Validate pipeline (M3, M5 proxy, M7, M9, M10, M13) [schema change]
 #29 [MERGED] by includeduck; reviews: rayyanhasan899 APPROVED, rayyanhasan899 CHANGES_REQUESTED | feat: Day 3 knowledge base, 1,858 cards, retrieval eval, NetworkPolicy, all modules on k8s

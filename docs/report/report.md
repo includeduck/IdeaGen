@@ -215,9 +215,12 @@ enforced (DDR 0001).
 
 **Pipeline.**
 
-- **GitHub Actions** on every pull request: ruff, mypy, contract export check, every service's tests
-  (one job per service, Postgres provided), and the UI's lint, typecheck and tests. Merging needs
-  these checks and one approval from the other member.
+- **GitHub Actions** on every pull request: ruff, mypy (on the schemas and Rayyan's services),
+  contract export check, the UI's lint, typecheck and tests, and every Python service's tests (one
+  job per service, Postgres provided; added by #32, merged at `c580361`). All 13 checks passed on
+  #32's own run. Branch protection on `main` requires all 13 checks plus one approval from the
+  other member (`docs/evidence/day6/branch-protection.txt`). Before #32, only lint, test,
+  contracts and ui existed, and they were made required on 2 Dec.
 - **Jenkins** in Docker polls `main` and runs build (every image tagged by commit SHA), push, deploy,
   smoke test and the nightly evaluation. A failure after deploy rolls back exactly the Deployments
   that changed.
@@ -240,7 +243,7 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
 ## 8. Engineering process
 
 - **Branches and reviews.** `main` is protected: pull requests only, required checks, one
-  approval, and stale approvals dismissed. Of 13 merged pull requests, 12 went through the other
+  approval, and stale approvals dismissed. Of 14 merged pull requests, 13 went through the other
   member's review; #22 merged into a feature branch without one. Reviews found real bugs: a destructive test-database
   fixture (#29), the dollar budget never being counted (#30), and Discover continuing past its
   budget (#31). Each fix came with a test that failed before it.
@@ -267,24 +270,25 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
 
 ## 10. Contribution
 
-From `git log` on `main` at `115cb21` (`docs/evidence/day6/git-contribution-facts.md`). Hours and
+From `git log` on `main` at `c580361` (`docs/evidence/day6/git-contribution-facts.md`). Hours and
 signatures must come from the members themselves.
 
 | Area | Muhammad Wasay Tariq (24I-3071) | Rayyan Hasan (24I-3000) |
 |---|---|---|
 | Modules owned | M1 gateway, M2, M3, M6/M6i, M7, M8, M9, M10 serving, M13, M14 Docker/k8s/Jenkins | M1 UI, M4, M5, M10t, M11, M12, M14 GitHub Actions |
-| Commits on `main` (non-merge) | 43 | 15 |
+| Commits on `main` (non-merge) | 44 | 15 |
 | Pull requests authored | #1, #2, #21, #22, #23, #25, #26, #27, #29, #30, #31, #32 | #24, #28 |
-| Pull requests reviewed | #24, #28 | #1, #2, #21, #23, #25, #26, #27, #29, #30, #31 |
+| Pull requests reviewed | #24, #28 | #1, #2, #21, #23, #25, #26, #27, #29, #30, #31, #32 |
 | Approximate hours | *(Wasay)* | *(Rayyan)* |
 | Signature | | |
 
 ## Appendix A. Screenshots
 
-These don't count towards the 10 pages. "Rendered" means real command output (also kept in
+These don't count towards the 10 pages. The system screenshots are from the cluster running `main`
+at `115cb21` on 2 Dec. "Rendered" means real command output (also kept in
 `docs/evidence/day6/`) drawn as a terminal image rather than captured from a screen.
 
-<div class="shot"><img src="screenshots/01b-branch-protection.png" alt=""><p>1. Protected <code>main</code>: pull requests only, 1 approval, stale approvals dismissed, the lint, test, contracts and ui checks required, conversations resolved, no bypass for admins.</p></div>
+<div class="shot"><img src="screenshots/01b-branch-protection.png" alt=""><p>1. Protected <code>main</code>: pull requests only, 1 approval, stale approvals dismissed, conversations resolved, no bypass for admins. Taken before #32 merged, when lint, test, contracts and ui were the required checks; the nine per-service checks were added after it merged.</p></div>
 
 <div class="shot"><img src="screenshots/01-pr-review-required.png" alt=""><p>1. A pull request (#32) that cannot merge without an approving review (public view).</p></div>
 

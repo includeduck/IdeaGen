@@ -4,11 +4,11 @@ Each image needs a one-line caption, as in report Appendix A. Images go in
 `docs/report/screenshots/`. "Rendered output" means real command output (also kept in
 `docs/evidence/day6/`) rendered as a terminal-style image, not a capture of a screen.
 
-## Taken (2 Dec 2026, `main` at 115cb21)
+## Taken (2 Dec 2026; the cluster ran `main` at 115cb21)
 
 | File | Caption |
 |---|---|
-| `01b-branch-protection.png` | Branch protection for `main`: PRs only, 1 approval, stale approvals dismissed, lint/test/contracts/ui required, conversations resolved, no bypass (captured by Wasay) |
+| `01b-branch-protection.png` | Branch protection for `main`: PRs only, 1 approval, stale approvals dismissed, conversations resolved, no bypass. Taken before #32 merged, when lint/test/contracts/ui were required; the 9 service checks were added after (captured by Wasay) |
 | `01-pr-review-required.png` | PR #32: GitHub requires an approving review before merging (public view) |
 | `02-merge-conflict-resolved-29.png` | Commit 6bc8acf on PR #29: a real merge conflict in `docs/ai-usage-log.md`, resolved by merging `main` |
 | `03a-actions-green.png` | A green GitHub Actions run: all 13 checks of PR #32, including the 9 per-service test jobs |

@@ -1,0 +1,31 @@
+# Screenshots for the submission (brief section 6.3)
+
+Each image needs a one-line caption, as in report Appendix A. Images go in
+`docs/report/screenshots/`. "Rendered output" means real command output (also kept in
+`docs/evidence/day6/`) rendered as a terminal-style image, not a capture of a screen.
+
+## Taken (2 Dec 2026; the cluster ran `main` at 115cb21)
+
+| File | Caption |
+|---|---|
+| `01b-branch-protection.png` | Branch protection for `main`: PRs only, 1 approval, stale approvals dismissed, conversations resolved, no bypass. Taken before #32 merged, when lint/test/contracts/ui were required; the 9 service checks were added after (captured by Wasay) |
+| `01-pr-review-required.png` | PR #32: GitHub requires an approving review before merging (public view) |
+| `02-merge-conflict-resolved-29.png` | Commit 6bc8acf on PR #29: a real merge conflict in `docs/ai-usage-log.md`, resolved by merging `main` |
+| `03a-actions-green.png` | A green GitHub Actions run: all 13 checks of PR #32, including the 9 per-service test jobs |
+| `03b-actions-failing.png` | A failing GitHub Actions run: the UI job failed on PR #28 |
+| `04-jenkins-green-and-failing.png` | Jenkins Stage View: build #14 green (smoke test 3 min 37 s), build #13 failed at the smoke test and was rolled back; Eval runs only nightly, so Jenkins shows it as skipped-after-failure (captured by Wasay) |
+| `05-all-pods-running.png` | All pods running in namespace `idea-validator` (rendered output of `kubectl get pods`) |
+| `06-rollout-and-rollback.png` | Gateway rollout to a new image and `rollout undo`, with 348 of 348 requests answered 200 meanwhile (rendered output) |
+| `07-networkpolicy-test.png` | NetworkPolicy test: 7 of 7 pass; only M5 reaches the internet (rendered output) |
+| `08a-ui-start.png` | The web interface's start page, signed out |
+| `09a-trace-and-replay.png` | The trace of `run_8d5a82d49e80` and its identical replay (rendered output) |
+| `09b-dashboard-eval-and-drift.png` | M13 dashboard: latest evaluation (retrieval, verdict vs labels, replay, drift), history and recent runs |
+
+## Still needed
+
+| # | What | How | Who |
+|---|---|---|---|
+| 2 | The merge-conflict PR (if doing the planned one) | The `T_go` exercise in plan §6; or caption #29 as above | both |
+| 4 | (optional) build #13's console showing the rollback | http://localhost:8090/job/ideagen/13/console, the end of the log | Wasay |
+| 8 | Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE | http://localhost:8081/, signed in. Real scores need a working model | Rayyan (UI owner) |
+| 10 | Fine-tuning comparison | Not run yet | Rayyan |

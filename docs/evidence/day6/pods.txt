@@ -1,0 +1,38 @@
+# kubectl -n idea-validator get pods,hpa,svc  (2026-12-02T16:28:32Z, main 115cb21)
+NAME                            READY   STATUS      RESTARTS      AGE     IP                NODE                   NOMINATED NODE   READINESS GATES
+agentops-64bd96447-d4qfl        1/1     Running     0             18m     192.168.232.241   k3d-ideagen-server-0   <none>           <none>
+analyst-764f787858-gj5jz        1/1     Running     0             18m     192.168.232.205   k3d-ideagen-server-0   <none>           <none>
+critic-7867f458b5-n244s         1/1     Running     1 (18m ago)   18m     192.168.232.221   k3d-ideagen-server-0   <none>           <none>
+eval-shbr7                      0/1     Completed   0             3h43m   <none>            k3d-ideagen-agent-0    <none>           <none>
+gateway-5fc7d776bd-jptqx        1/1     Running     0             18m     192.168.232.203   k3d-ideagen-server-0   <none>           <none>
+gateway-5fc7d776bd-qc6lv        1/1     Running     0             18m     192.168.77.90     k3d-ideagen-agent-0    <none>           <none>
+ideation-7458856676-kcxht       1/1     Running     0             18m     192.168.232.198   k3d-ideagen-server-0   <none>           <none>
+kb-cd7f9595d-ggxcm              1/1     Running     0             18m     192.168.232.197   k3d-ideagen-server-0   <none>           <none>
+orchestrator-59b8485b69-scdpq   1/1     Running     0             18m     192.168.232.196   k3d-ideagen-server-0   <none>           <none>
+postgres-0                      1/1     Running     0             177m    192.168.232.216   k3d-ideagen-server-0   <none>           <none>
+profile-55b87847d4-mn9gd        1/1     Running     0             18m     192.168.232.237   k3d-ideagen-server-0   <none>           <none>
+redis-68dfc78695-7r8gr          1/1     Running     4 (42m ago)   25h     192.168.77.111    k3d-ideagen-agent-0    <none>           <none>
+scorer-688cbf4577-lzlhm         1/1     Running     0             18m     192.168.232.228   k3d-ideagen-server-0   <none>           <none>
+tools-86c5df547c-4x6nn          1/1     Running     0             18m     192.168.232.225   k3d-ideagen-server-0   <none>           <none>
+ui-79446676d7-rz6m9             1/1     Running     0             18m     192.168.232.232   k3d-ideagen-server-0   <none>           <none>
+validators-5b6f89bcbb-r9f5z     1/1     Running     0             18m     192.168.232.234   k3d-ideagen-server-0   <none>           <none>
+verdict-79b8cb7b66-8hb2p        1/1     Running     0             18m     192.168.232.238   k3d-ideagen-server-0   <none>           <none>
+
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 2%/70%   2         5         2          25h
+
+NAME           IMAGE                                        READY   REQ_CPU   REQ_MEM   LIM_CPU   LIM_MEM
+agentops       ideagen-registry:5050/agentops:115cb21       1       20m       64Mi      200m      128Mi
+analyst        ideagen-registry:5050/analyst:115cb21        1       50m       128Mi     1         384Mi
+critic         ideagen-registry:5050/critic:115cb21         1       20m       64Mi      200m      128Mi
+gateway        ideagen-registry:5050/gateway:115cb21        2       100m      128Mi     500m      256Mi
+ideation       ideagen-registry:5050/ideation:115cb21       1       20m       64Mi      200m      128Mi
+kb             ideagen-registry:5050/kb:115cb21             1       200m      400Mi     1         1Gi
+orchestrator   ideagen-registry:5050/orchestrator:115cb21   1       100m      128Mi     500m      256Mi
+profile        ideagen-registry:5050/profile:115cb21        1       100m      128Mi     500m      320Mi
+redis          redis:7.4-alpine                             1       20m       64Mi      200m      128Mi
+scorer         ideagen-registry:5050/scorer:115cb21         1       20m       64Mi      200m      128Mi
+tools          ideagen-registry:5050/tools:115cb21          1       20m       64Mi      200m      128Mi
+ui             ideagen-registry:5050/ui:115cb21             1       10m       32Mi      200m      64Mi
+validators     ideagen-registry:5050/validators:115cb21     1       20m       64Mi      200m      128Mi
+verdict        ideagen-registry:5050/verdict:115cb21        1       50m       96Mi      300m      192Mi

@@ -1,0 +1,316 @@
+# IdeaGen: Idea Generator with Go / No-Go
+
+CS4032 Software Construction and Development, semester project report
+
+Muhammad Wasay Tariq (24I-3071) · Rayyan Hasan (24I-3000) · repository: https://github.com/includeduck/IdeaGen
+
+Status of this draft (2 Dec 2026). Sections marked **[pending]** need data that people must still
+provide: verdict labels, retrieval queries q11–q20 and the fine-tuning run. Sections 3 and 5 were
+drafted by Wasay from Rayyan's code and need his confirmation.
+
+## 1. Summary and changes from the given architecture
+
+IdeaGen helps a student choose a project. **Discover** proposes ideas that fill gaps seen in public
+evidence and fit the student's profile. **Validate** takes any idea and returns GO, PIVOT, NO-GO or
+INSUFFICIENT EVIDENCE, with every score tied to cited evidence. The verdict is computed by
+deterministic code (M11), never by a model.
+
+The system is the one described in the brief: 14 modules, each a container on Kubernetes, talking
+over HTTP with shared Pydantic contracts (`schemas/`, `schemas@v1`, exported as JSON Schema and
+checked in CI). We changed the following:
+
+- **No local scoring model yet.** M10 scores through a free hosted model chain behind M5; the
+  llama.cpp/GGUF server and the fine-tuned model are not done (Sections 5 and 9).
+- **Dashboard is a page, not Grafana.** M13 serves `/dashboard` and Prometheus `/metrics`, which the
+  guide allows as a cut.
+- **Three sources**, not five: Hacker News, GitHub and YC. Product Hunt and Reddit need keys we
+  didn't get. Three is the minimum.
+- **The critic's claim check has a local fallback in M3** until M12's `/check` is deployed, and the
+  trace records which one was used.
+
+![Architecture](architecture.svg)
+
+*Figure 1. Modules and calls. Only M5 (tools) may leave the cluster: it fetches sources for the
+scouts and calls the hosted model. Postgres and Redis accept connections only from their services.*
+
+## 2. Modules
+
+| Module | What it does | Owner |
+|---|---|---|
+| M1 UI | React + Vite, screens U1–U10, served by nginx, API address set at start-up | Rayyan |
+| M1 gateway | FastAPI: register/login (JWT), rate limits, validation, runs and SSE events, Discover, Validate, answer, approve, challenge, what-if, compare, evidence, metrics | Wasay |
+| M2 | Postgres schema with Alembic: users, profiles, ideas and versions, runs, verdicts; Redis verdict cache keyed by profile, rubric and config versions | Wasay |
+| M3 | Validate and Discover state machines: budgets, approval, clarifying question, challenge, trace of every decision | Wasay |
+| M4, M5 | Scouts for HN, GitHub and YC; tool layer with allow-list, robots.txt, rate limits, cache, sanitiser and the model proxy | Rayyan |
+| M6, M6i | Knowledge base: hybrid search with rerank, citations; ingestion with dedupe, chunking and embedding | Wasay |
+| M7 | Niche clustering, monthly series, rising/flat/falling/saturated, gap list | Wasay |
+| M8 | Ideator, Gap Analyst and Skeptic; debate of up to 3 rounds in M3 | Wasay |
+| M9, M10 | Four parallel scorers with computed features; rubric scoring with validate, retry, abstain | Wasay |
+| M10t | Dataset validation, idea-grouped split, tuning-set leakage guard | Rayyan |
+| M11 | Gates, weighted score, thresholds, confidence, sensitivity, what-if | Rayyan |
+| M12 | Claim check, input rail, budget check | Rayyan |
+| M13 | Traces, metrics, replay, nightly evaluation Job, drift, dashboard | Wasay |
+| M14 | Dockerfiles, Kubernetes, NetworkPolicy, Jenkins (Wasay); GitHub Actions (Rayyan) | both |
+
+**Validate** (M3): intake → assess (M9 runs four scorers in parallel; each searches the KB and asks
+M10 to score against its rubric) → an optional clarifying question → budget check → challenge (the
+Skeptic objects with evidence; only objections the critic supports count) → verdict (M11) → card.
+**Discover** adds gaps from M7, up to three debate rounds (ideate → gaps → Skeptic → critic; a fatal
+objection drops an idea and a replacement is requested), approval before going over the call
+budget, then Validate for each surviving idea and a ranking.
+
+## 3. Verdict design (M11)
+
+**Gates** come before scoring, in this order. The first failed gate decides the result:
+
+- **Evidence:** at least 3 independent sources on at least 2 platforms. Failing it gives
+  INSUFFICIENT EVIDENCE.
+- **Feasibility:** the estimated build hours must fit the student's available hours. Failing it
+  gives NO-GO.
+- **Risk:** no legal or safety blocker. Failing it gives NO-GO.
+- **Duplicate:** an existing product for the same users needs differentiation of at least 3.0.
+  Failing it gives NO-GO.
+
+When every gate passes, the engine still returns INSUFFICIENT EVIDENCE if any dimension abstained
+or overall confidence is below 0.5. It does not guess a missing score.
+
+**Score.** Six dimensions are scored 0–5 against versioned rubrics in `rubrics/`, each with anchors
+for every point, the features it uses and worked examples. The weights depend on the student's goal:
+
+| Goal | Demand | Competition | Differentiation | Feasibility | Risk | Learning |
+|---|---|---|---|---|---|---|
+| startup | 25 | 20 | 20 | 15 | 15 | 5 |
+| portfolio | 15 | 15 | 15 | 25 | 10 | 20 |
+| course project | 10 | 10 | 15 | 35 | 10 | 20 |
+
+Score = Σ(weight × dimension score) / 5, which runs from 0 to 100.
+
+**Thresholds** (`config/verdict.yaml`, `verdict_config@v1`):
+
+| Condition | Verdict |
+|---|---|
+| Score ≥ T_go = 70 and no floor breach | GO |
+| Score below T_no = 50 | NO-GO |
+| In between, or any of the first five dimensions below the floor of 1.5 | PIVOT |
+
+Confidence = 0.7 × mean score confidence + 0.3 × min(1, sources / 5). Each accepted Skeptic
+objection lowers its dimension's score by 0.5 (at most 1.0) and its confidence by 0.1.
+
+**Stability.** Sensitivity runs move each weight by ±20% and the least confident score by ±1. If
+any of these runs flips the verdict, the card says BORDERLINE. What-if suggestions are the smallest
+score changes that would reach GO.
+
+**Worked example** (brief 5.4, `schemas/examples/verdict_5_4.json`, run through the real engine):
+
+- **Input:** portfolio goal; scores 3.5 / 2.0 / 3.0 / 4.0 / 3.5 / 4.5; all gates pass.
+- **Result:** score 70.5 and confidence 0.6875, so **GO**.
+- **Stability:** 4 of 14 sensitivity runs flip the verdict, so it is **BORDERLINE**. For example,
+  feasibility weight 25 → 20 gives 69.87, which is PIVOT.
+- **What-if:** raising competition from 2 to 3 gives 73.5, a stable GO.
+
+**Tuning [pending].** `eval/verdict/labelled_set.yaml` holds 30 cases that span all four verdicts.
+Each member labels 15 blind: Wasay v01–v15, Rayyan v16–v30. `eval/verdict/tune.py` prints the
+confusion matrix, then searches T_go, T_no and the floor, and changes them only when accuracy rises
+by at least 0.05. Weights are not fitted: 30 labels are too few for 18 weights. A check with
+synthetic labels showed the search recovers the thresholds that produced them. *Before and after
+matrices go here once the labels exist.*
+
+## 4. Knowledge base (M6, M6i, M7)
+
+**Sources and counts.** The scouts collected 1,863 rows through M5 on 2 Dec 2026: YC 1,100,
+GitHub 600 and Hacker News Show/Ask 163. Deduplicating by id, URL and normalised name left **1,858
+cards in 2,695 chunks**. Each chunk keeps its card id, so every citation (`card_<id>#c<n>`) resolves
+to a quote and URL. The snapshot is committed (`data/snapshot/`), so the system never depends on a
+website being up.
+
+**Search.** Postgres full-text search (words OR-ed) and pgvector cosine on `bge-small-en-v1.5`
+are fused with reciprocal rank fusion. The top 30 are then reranked by a MiniLM cross-encoder.
+Filters cover source, niche and date.
+
+**Retrieval results** on 10 hand-written queries, with 78 relevance labels pooled from all methods
+(DDR 0002):
+
+| Method | recall@5 | MRR@10 | hit@1 |
+|---|---|---|---|
+| Vector only | 0.320 | 0.717 | 0.50 |
+| Keyword only | 0.277 | 0.570 | 0.40 |
+| Hybrid (RRF) | 0.490 | 0.783 | 0.60 |
+| **Hybrid + rerank** | **0.563** | **0.833** | **0.70** |
+
+The nightly evaluation repeats this through the live service and matched the baseline exactly.
+**[pending]** The brief needs 20 queries: q11–q20 and a human check of the AI-drafted labels are
+still open.
+
+**Niches (M7).** Clustering the embedded cards gives 30 named niches: 18 flat, 5 saturated, 5
+falling and 2 rising. Each has a monthly series and a gap score (complaints relative to products)
+that feeds Discover. Many GitHub cards are "startup idea" lists, which form large niches with no
+complaints; that is a data-quality limit (Section 9).
+
+## 5. Fine-tuning (M10t) [pending]
+
+**Done:**
+
+- Dataset tooling in `jobs/finetune/prepare_dataset.py`: validates each example against the score
+  schema and rubric, splits by idea so that no idea is in both train and test, and refuses any
+  example that appears in the verdict-tuning set.
+- Tests for all three.
+- KB export (`data/snapshot/kb_chunks.jsonl.gz`) as the input.
+
+**Not done:**
+
+- no labelled training set (the brief needs at least 300 examples, 60 checked by hand)
+- no QLoRA run
+- no GGUF
+- no comparison of base, fine-tuned and hosted models
+
+We report no settings or scores we did not measure. *The comparison table and one case where
+fine-tuning did not help go here if the run is completed.*
+
+## 6. AgenticOps results (M13)
+
+- **Traces.** Every state change, tool call, model call and decision is POSTed to M13 and stored as
+  JSONL per run. Each record holds agent, tokens, cost, latency, model, fallback and error.
+- **Replay.** A run can be replayed from its trace with no model calls: `python -m src.replay
+  <run_id>` re-runs the recorded decision through M11. `run_8d5a82d49e80` replays identically.
+  Its trace also shows where the time goes: three KB searches of 3–10 s, then model calls of 9 s to
+  237 s while the free tier queued them. One fell back to a second model, and one failed, so its
+  dimension abstained.
+- **Budgets.** Each run has limits on model calls (40), tokens (120,000) and dollars ($0.15). M3
+  stops at the first point a limit is passed, before the next assessment. Discover asks the user
+  before validating ideas would pass the call limit. Calls, tokens and cost come back from every
+  agent, including M10's usage in `X-LLM-*` headers.
+- **Nightly evaluation** (`services/eval`, a Kubernetes Job run by Jenkins):
+  - retrieval checked against the baseline (fails on a drop of more than 0.05)
+  - the verdict confusion matrix against human labels (an accuracy gate once at least 10 cases are
+    labelled)
+  - replay of the 20 latest recorded decisions (any difference fails)
+  - drift: KB freshness per source, run error and fallback rates, verdicts on the labelled set that
+    changed since last night, and the retrieval delta
+- **Latest in-cluster run: PASS.** Retrieval equal to the baseline; 4 of 4 recorded decisions
+  replayed identically; no drift warnings.
+- **Dashboard.** `/dashboard` shows the latest report, its history and recent runs (steps, model
+  calls, tokens, cost, fallbacks, errors). Prometheus counters cover cost, tokens, latency per
+  agent, fallbacks, errors, blocked injections and cache hits, plus `eval_last_ok`.
+- **Prompt and rubric versions.** These are recorded on every score (`rubric_version`) and verdict
+  (`verdict_config@v1`). Changing either means a new version and a new evaluation.
+
+## 7. Platform (M14)
+
+**Kubernetes design.** The cluster is k3d (k3s in Docker) with Calico, so NetworkPolicy is
+enforced (DDR 0001).
+
+- **Workloads:** one Deployment per module; Postgres as a StatefulSet; a nightly `collect` CronJob
+  (scouts, then ingestion); the `eval` Job.
+- **Configuration:** ConfigMaps for settings and verdict rules. Secrets are generated inside the
+  cluster by `scripts/deploy.sh`, and the model key is copied only from the git-ignored `.env`.
+- **Traffic:** Traefik Ingress (`/` → UI, `/api` → gateway). The gateway's HPA runs 2–5 pods at 70%
+  CPU.
+- **Pod security:** non-root, read-only root filesystems, all capabilities dropped,
+  `automountServiceAccountToken: false`.
+- **Rollouts:** `maxUnavailable: 0`, readiness probes and a `preStop` delay, so rollouts drop no
+  requests.
+- **NetworkPolicy:** default-deny egress, DNS and in-namespace traffic allowed, internet only for
+  M5 (not private ranges), and Postgres and Redis only from their services. The test script passes
+  7 of 7.
+
+**Pipeline.**
+
+- **GitHub Actions** on every pull request: ruff, mypy (on the schemas and Rayyan's services),
+  contract export check, the UI's lint, typecheck and tests, and every Python service's tests (one
+  job per service, Postgres provided; added by #32, merged at `c580361`). All 13 checks passed on
+  #32's own run. Branch protection on `main` requires all 13 checks plus one approval from the
+  other member (`docs/evidence/day6/branch-protection.txt`). Before #32, only lint, test,
+  contracts and ui existed, and they were made required on 2 Dec.
+- **Jenkins** in Docker polls `main` and runs build (every image tagged by commit SHA), push, deploy,
+  smoke test and the nightly evaluation. A failure after deploy rolls back exactly the Deployments
+  that changed.
+- **The rollback in practice:** build 13 failed its smoke test and rolled 13 Deployments back. Build
+  14 deployed and passed.
+- **Manual demo:** a rollout and `rollout undo` of the gateway answered 348 of 348 requests during
+  the change.
+
+**Requests and limits.** We set them from measurement: deploy with a generous temporary limit,
+apply realistic load, sample `kubectl top` every 3 s, then set request ≈ idle + margin and limit ≈
+peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
+
+- The first estimated 768 Mi limit was OOMKilled under three parallel searches.
+- Measuring gave 325 Mi idle and a 769 Mi peak, so we set 400 Mi / 1 Gi and serialised model
+  inference.
+- The nightly evaluation then exposed a second OOM: one rerank batch of 30 long chunks. Batches of
+  8 now peak at 692 Mi.
+- At rest the whole system uses about 1.1 GB.
+
+## 8. Engineering process
+
+- **Branches and reviews.** `main` is protected: pull requests only, required checks, one
+  approval, and stale approvals dismissed. Of 14 merged pull requests, 13 went through the other
+  member's review; #22 merged into a feature branch without one. Reviews found real bugs: a destructive test-database
+  fixture (#29), the dollar budget never being counted (#30), and Discover continuing past its
+  budget (#31). Each fix came with a test that failed before it.
+- **Contracts first.** Contracts were frozen on Day 1, so both members built against the same
+  schemas, and the UI ran on mocks shaped by them.
+- **Behaviour tests.** Agent logic is tested with recorded model responses, so the tests run in
+  seconds without a model.
+
+## 9. Known limits and next steps
+
+- **The model.** The free hosted models run out of quota. When they do, every scorer abstains and
+  runs end as INSUFFICIENT EVIDENCE: honest, but not useful. Next: the local GGUF model server
+  (M10) as the first choice, with the hosted chain as fallback.
+- **Fine-tuning, verdict labels and 10 more retrieval queries** are not done. They need people's
+  time, not code.
+- **Data quality.** Many GitHub cards are idea lists, not products, and the snapshot is a single
+  day's scrape, so the drift report flags freshness.
+- **M12's claim check** (Rayyan's branch) is looser than M3's local rule. They must agree before it
+  is deployed.
+- **What-if and challenge re-run the whole Validate.** M3 doesn't yet use M2's verdict cache to
+  re-run only what changed.
+- **Metrics live in the pod.** Prometheus counters reset when M13 restarts; reports and traces are
+  on a volume and survive.
+
+## 10. Contribution
+
+From `git log` on `main` at `c580361` (`docs/evidence/day6/git-contribution-facts.md`). Hours and
+signatures must come from the members themselves.
+
+| Area | Muhammad Wasay Tariq (24I-3071) | Rayyan Hasan (24I-3000) |
+|---|---|---|
+| Modules owned | M1 gateway, M2, M3, M6/M6i, M7, M8, M9, M10 serving, M13, M14 Docker/k8s/Jenkins | M1 UI, M4, M5, M10t, M11, M12, M14 GitHub Actions |
+| Commits on `main` (non-merge) | 44 | 15 |
+| Pull requests authored | #1, #2, #21, #22, #23, #25, #26, #27, #29, #30, #31, #32 | #24, #28 |
+| Pull requests reviewed | #24, #28 | #1, #2, #21, #23, #25, #26, #27, #29, #30, #31, #32 |
+| Approximate hours | *(Wasay)* | *(Rayyan)* |
+| Signature | | |
+
+## Appendix A. Screenshots
+
+These don't count towards the 10 pages. The system screenshots are from the cluster running `main`
+at `115cb21` on 2 Dec. "Rendered" means real command output (also kept in
+`docs/evidence/day6/`) drawn as a terminal image rather than captured from a screen.
+
+<div class="shot"><img src="screenshots/01b-branch-protection.png" alt=""><p>1. Protected <code>main</code>: pull requests only, 1 approval, stale approvals dismissed, conversations resolved, no bypass for admins. Taken before #32 merged, when lint, test, contracts and ui were the required checks; the nine per-service checks were added after it merged.</p></div>
+
+<div class="shot"><img src="screenshots/01-pr-review-required.png" alt=""><p>1. A pull request (#32) that cannot merge without an approving review (public view).</p></div>
+
+<div class="shot"><img src="screenshots/02-merge-conflict-resolved-29.png" alt=""><p>2. The merge conflict on PR #29: commit 6bc8acf resolves a conflict in <code>docs/ai-usage-log.md</code> by merging <code>main</code> into the branch.</p></div>
+
+<div class="shot"><img src="screenshots/03a-actions-green.png" alt=""><p>3. A green GitHub Actions run: all 13 checks of PR #32, including the 9 per-service test jobs.</p></div>
+
+<div class="shot"><img src="screenshots/03b-actions-failing.png" alt=""><p>3. A failing GitHub Actions run: the UI job failed on PR #28.</p></div>
+
+<div class="shot"><img src="screenshots/04-jenkins-green-and-failing.png" alt=""><p>4. Jenkins: build #14 green (smoke test 3 min 37 s); build #13 failed its smoke test and rolled back. Eval runs only nightly, so Jenkins marks it as skipped after the failure.</p></div>
+
+<div class="shot"><img src="screenshots/05-all-pods-running.png" alt=""><p>5. All pods running in <code>idea-validator</code> (real <code>kubectl</code> output, rendered).</p></div>
+
+<div class="shot"><img src="screenshots/06-rollout-and-rollback.png" alt=""><p>6. A rollout of the gateway to a new image and <code>rollout undo</code>; 348 of 348 requests answered 200 meanwhile (real output, rendered).</p></div>
+
+<div class="shot"><img src="screenshots/07-networkpolicy-test.png" alt=""><p>7. The NetworkPolicy test: 7 of 7 pass; only M5 reaches the internet (real output, rendered).</p></div>
+
+<div class="shot"><img src="screenshots/08a-ui-start.png" alt=""><p>8. The web interface's start page (signed out).</p></div>
+
+<div class="shot"><img src="screenshots/09a-trace-and-replay.png" alt=""><p>9. The trace of <code>run_8d5a82d49e80</code> and its identical replay from the trace (real output, rendered).</p></div>
+
+<div class="shot"><img src="screenshots/09b-dashboard-eval-and-drift.png" alt=""><p>9, 10. The M13 dashboard: latest evaluation with the retrieval result, verdict vs labels, replay and drift; history; recent runs.</p></div>
+
+**Still to add:** the interface (profile, Discover results, verdict card, challenge, what-if
+version 2, INSUFFICIENT EVIDENCE) and the fine-tuning comparison.

@@ -48,6 +48,12 @@ def embed_query(text: str) -> list[float]:
         return next(iter(embedder().embed([QUERY_PREFIX + text]))).tolist()
 
 
+RERANK_BATCH = int(os.environ.get("KB_RERANK_BATCH", "8"))
+"""Pairs per cross-encoder batch. onnxruntime's arena grows to the largest batch it has seen and
+keeps it: one batch of 30 long chunks took the pod past its 1Gi limit (OOMKilled during the
+retrieval eval); batches of 8 give the same scores in bounded memory."""
+
+
 def rerank(query: str, docs: Sequence[str]) -> list[float]:
     with _INFER:
-        return [float(s) for s in reranker().rerank(query, list(docs))]
+        return [float(s) for s in reranker().rerank(query, list(docs), batch_size=RERANK_BATCH)]

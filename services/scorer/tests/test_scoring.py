@@ -108,10 +108,87 @@ def test_usage_headers_count_every_call_and_its_cost() -> None:
 
     orig = scoring.score
     try:
-        scoring.score = lambda body: orig(body, chat=chat)  # type: ignore[assignment]
+        scoring.score = lambda body, local=None: orig(body, chat=chat)  # type: ignore[assignment]
         r = TestClient(main.app).post("/score", json=REQ.model_dump(mode="json"))
     finally:
         scoring.score = orig  # type: ignore[assignment]
     assert r.status_code == 200 and r.json()["abstained"]
     assert (r.headers["x-llm-calls"], r.headers["x-llm-tokens"]) == ("2", "240")
     assert r.headers["x-llm-cost-usd"] == "0.006000"
+
+
+# ---------------------------------------------------------------- local model first (guide 6.2)
+
+
+def test_local_model_answers_and_hosted_is_not_called() -> None:
+    local, lcalls = replies(GOOD)
+    hosted, hcalls = replies(GOOD)
+    out = scoring.score(REQ, hosted, local=local)
+    assert out.score.score == 3.5 and out.score.model.startswith("local:")
+    assert not out.fallback and len(lcalls) == 1 and hcalls == []
+
+
+def test_invalid_local_twice_falls_back_to_hosted() -> None:
+    local, lcalls = replies("nope", "still nope")
+    hosted, hcalls = replies(GOOD)
+    out = scoring.score(REQ, hosted, local=local)
+    assert out.fallback and out.score.model.startswith("hosted:") and out.score.score == 3.5
+    assert len(lcalls) == 2 and len(hcalls) == 1  # local retried once, then hosted
+    assert out.invalid_replies == 2 and len(out.calls) == 3
+
+
+def test_local_down_falls_back_without_retrying_local() -> None:
+    local, lcalls = replies(None)
+    hosted, _ = replies(GOOD)
+    out = scoring.score(REQ, hosted, local=local)
+    assert out.fallback and out.score.model.startswith("hosted:") and len(lcalls) == 1
+
+
+def test_both_down_abstains_with_both_reasons() -> None:
+    local, _ = replies(None)
+    hosted, _ = replies(None)
+    s = scoring.score(REQ, hosted, local=local).score
+    assert s.abstained and "local model unavailable" in s.abstain_reason
+    assert "hosted model unavailable" in s.abstain_reason
+
+
+def test_local_chat_reads_a_llama_cpp_reply(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    sent: dict = {}
+
+    def post(url, json, timeout):
+        sent.update(url=url, body=json)
+        return httpx.Response(
+            200,
+            json={
+                "model": "ideagen-scorer-q4",
+                "choices": [{"message": {"role": "assistant", "content": GOOD}}],
+                "usage": {"prompt_tokens": 900, "completion_tokens": 40},
+            },
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(scoring, "LOCAL_MODEL_URL", "http://modelserver:8080")
+    monkeypatch.setattr(scoring.httpx, "post", post)
+    r = scoring.local_chat([{"role": "user", "content": "x"}], "run_t1")
+    assert r.ok and r.content == GOOD and (r.tokens_in, r.tokens_out) == (900, 40)
+    assert r.model == "ideagen-scorer-q4" and r.cost_usd == 0 and r.attempts[0].status == "ok"
+    assert sent["url"] == "http://modelserver:8080/v1/chat/completions"
+    assert (
+        sent["body"]["temperature"] == 0
+        and sent["body"]["response_format"]["type"] == "json_object"
+    )
+
+    def down(url, json, timeout):
+        raise httpx.ConnectError("refused", request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(scoring.httpx, "post", down)
+    r = scoring.local_chat([{"role": "user", "content": "x"}], None)
+    assert not r.ok and r.attempts[0].status == "error"
+    assert scoring.provider() is scoring.local_chat  # configured -> local first
+
+
+def test_no_local_url_means_hosted_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(scoring, "LOCAL_MODEL_URL", "")
+    assert scoring.provider() is None

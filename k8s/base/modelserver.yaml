@@ -1,0 +1,49 @@
+# M10 model server: llama.cpp with the fine-tuned GGUF (services/modelserver). Starts at 0
+# replicas: scripts/deploy.sh scales it to 1 and sets LOCAL_MODEL_URL for the scorer only when
+# services/modelserver/model.txt names a model. No egress needed (default deny applies).
+# Requests/limits: first values for a ~1-2B Q4 model; replace with measurements (docs/evidence).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: modelserver
+  labels: { app: modelserver, app.kubernetes.io/part-of: ideagen }
+spec:
+  replicas: 0
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: { app: modelserver }
+  template:
+    metadata:
+      labels: { app: modelserver, app.kubernetes.io/part-of: ideagen }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      automountServiceAccountToken: false
+      containers:
+        - name: modelserver
+          image: ideagen-registry:5050/modelserver:dev
+          args: ["--model", "/models/model.gguf", "--alias", "ideagen-scorer", "--host", "0.0.0.0",
+                 "--port", "8080", "--ctx-size", "4096", "--threads", "2", "--parallel", "1"]
+          ports: [{ name: http, containerPort: 8080 }]
+          startupProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, failureThreshold: 60 }  # model load
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, timeoutSeconds: 3, failureThreshold: 3 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 20, timeoutSeconds: 5, failureThreshold: 3 }
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { cpu: "2", memory: 2560Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: modelserver
+  labels: { app: modelserver }
+spec:
+  selector: { app: modelserver }
+  ports: [{ name: http, port: 8080, targetPort: http }]

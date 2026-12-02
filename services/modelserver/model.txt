@@ -1,0 +1,8 @@
+# The scoring model this image serves (guide 6.2). Weights never go in git: the image build
+# downloads this file and checks its SHA-256. Leave url empty for "no local model": the image is
+# then built without one, deploy.sh keeps the server at 0 replicas and M10 scores hosted-only.
+# Set by the M10t PR (issue #15): a GitHub release asset, for example
+#   url=https://github.com/includeduck/IdeaGen/releases/download/m10-v1/ideagen-scorer-q4_k_m.gguf
+url=
+sha256=
+name=ideagen-scorer

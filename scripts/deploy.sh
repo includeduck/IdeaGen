@@ -73,8 +73,22 @@ mkdir -p $overlay
   for repo in "${!WANT[@]}"; do
     echo "  - { name: $REG/$repo, newTag: \"${WANT[$repo]}\" }"
   done
+  # M10 local model: on only when services/modelserver/model.txt names one (see that file).
+  if grep -qE '^url=https://' services/modelserver/model.txt; then
+    echo "replicas: [{ name: modelserver, count: 1 }]"
+    echo "patches:"
+    echo "  - target: { kind: ConfigMap, name: app-config }"
+    echo "    patch: '[{\"op\": \"add\", \"path\": \"/data/LOCAL_MODEL_URL\", \"value\": \"http://modelserver:8080\"}]'"
+  fi
 } > $overlay/kustomization.yaml
 kubectl apply -k $overlay >/dev/null
+
+# The scorer reads LOCAL_MODEL_URL at start-up: restart it when the setting it runs with differs.
+want_local=$(kubectl -n $NS get configmap app-config -o jsonpath='{.data.LOCAL_MODEL_URL}')
+running_local=$(kubectl -n $NS exec deploy/scorer -- printenv LOCAL_MODEL_URL 2>/dev/null || true)
+if [ "$want_local" != "$running_local" ]; then
+  kubectl -n $NS rollout restart deploy/scorer >/dev/null && echo "scorer restarted: LOCAL_MODEL_URL='${want_local}'"
+fi
 
 # Record what changed, so scripts/rollback.sh undoes exactly those Deployments.
 : > .deployed

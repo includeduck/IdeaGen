@@ -7,6 +7,9 @@ TEST_DATABASE_ADMIN_URL at a developer's Postgres can never delete their data.
 
     with throwaway_database("kb") as url:   # skips the test if Postgres is unreachable
         ...
+
+In CI set TEST_DATABASE_REQUIRED=1: an unreachable Postgres then FAILS the test instead of
+skipping it, so a broken database service can never look like a green run.
 """
 
 from __future__ import annotations
@@ -41,7 +44,10 @@ def throwaway_database(label: str) -> Iterator[str]:
             c.execute(sa.text(f'CREATE DATABASE "{name}"'))
     except (OperationalError, ProgrammingError) as exc:
         admin.dispose()
-        pytest.skip(f"cannot create a throw-away test database: {type(exc).__name__}")
+        why = f"cannot create a throw-away test database: {type(exc).__name__}"
+        if os.environ.get("TEST_DATABASE_REQUIRED") == "1":
+            pytest.fail(why)
+        pytest.skip(why)
     try:
         yield admin_url().rsplit("/", 1)[0] + f"/{name}"
     finally:

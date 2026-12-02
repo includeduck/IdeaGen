@@ -12,6 +12,7 @@ Each image needs a one-line caption, as in report Appendix A. Images go in
 | `02-merge-conflict-resolved-29.png` | Commit 6bc8acf on PR #29: a real merge conflict in `docs/ai-usage-log.md`, resolved by merging `main` |
 | `03a-actions-green.png` | A green GitHub Actions run: all 13 checks of PR #32, including the 9 per-service test jobs |
 | `03b-actions-failing.png` | A failing GitHub Actions run: the UI job failed on PR #28 |
+| `04-jenkins-green-and-failing.png` | Jenkins Stage View: build #14 green (smoke test 3 min 37 s), build #13 failed at the smoke test and was rolled back; Eval runs only nightly, so Jenkins shows it as skipped-after-failure (captured by Wasay) |
 | `05-all-pods-running.png` | All pods running in namespace `idea-validator` (rendered output of `kubectl get pods`) |
 | `06-rollout-and-rollback.png` | Gateway rollout to a new image and `rollout undo`, with 348 of 348 requests answered 200 meanwhile (rendered output) |
 | `07-networkpolicy-test.png` | NetworkPolicy test: 7 of 7 pass; only M5 reaches the internet (rendered output) |
@@ -25,6 +26,6 @@ Each image needs a one-line caption, as in report Appendix A. Images go in
 |---|---|---|---|
 | 1 | Protected `main` and the required checks on a PR | Signed in: Settings → Branches (rule for `main`); PR #32's merge box ("required" checks) | Wasay |
 | 2 | The merge-conflict PR (if doing the planned one) | The `T_go` exercise in plan §6; or caption #29 as above | both |
-| 4 | A green and a failing Jenkins run | http://localhost:8090/job/ideagen/ → build 14 (green), build 13 (failing; its console shows the rollback). User `admin`, password in `jenkins/.env` | Wasay |
+| 4 | (optional) build #13's console showing the rollback | http://localhost:8090/job/ideagen/13/console, the end of the log | Wasay |
 | 8 | Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE | http://localhost:8081/, signed in. Real scores need a working model | Rayyan (UI owner) |
 | 10 | Fine-tuning comparison | Not run yet | Rayyan |

@@ -24,11 +24,11 @@ jobs:
         working-directory: services/verdict
       - run: python -m pip install -r requirements.txt
         working-directory: services/tools
-      - run: ruff check schemas services rubrics
-      - run: ruff format --check schemas services rubrics
+      - run: ruff check schemas services rubrics jobs
+      - run: ruff format --check schemas services rubrics jobs
       - run: >-
           mypy --config-file schemas/pyproject.toml schemas/src services/verdict/src
-          services/tools/src services/scouts/src
+          services/tools/src services/scouts/src services/critic/src jobs
 
   test:
     name: test
@@ -61,9 +61,11 @@ jobs:
         working-directory: services/verdict
       - run: python -m pip install -r requirements.txt
         working-directory: services/tools
+      - run: python -m pip install -r requirements.txt
+        working-directory: services/critic
       - run: python -m pip install -e services/scouts
       - run: python -m pip install -r services/profile/requirements.txt
-      - run: python -m pytest schemas services/verdict services/tools services/scouts rubrics/tests -q
+      - run: python -m pytest schemas services/verdict services/tools services/scouts services/critic/tests rubrics/tests jobs/finetune/tests --import-mode=importlib -q
       - run: python -m pytest tests -q
         working-directory: services/profile
 

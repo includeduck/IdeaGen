@@ -27,6 +27,7 @@ describe('DiscoverPage', () => {
     fireEvent.change(screen.getByLabelText('What area are you curious about?'), { target: { value: 'student wellbeing' } })
     fireEvent.click(screen.getByRole('button', { name: 'Find ideas' }))
     expect(await screen.findByRole('region', { name: 'Run progress' })).toBeInTheDocument()
+    await waitFor(() => expect(FakeEventSource.last).toBeDefined())
     expect(FakeEventSource.lastUrl.pathname).toBe('/api/runs/run_90/events')
     expect(FakeEventSource.lastUrl.searchParams.get('access_token')).toBe('fixture-token')
     const event: RunEvent = {

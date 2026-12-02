@@ -650,9 +650,16 @@ def _discover(run: Run) -> State:
             )
             return State.STOPPED
 
-    run.transition(State.VALIDATE_IDEAS, f"{len(survivors)} ideas")
     results: list[tuple[dict[str, Any], str, Verdict]] = []
+    why = over_budget(run)  # the debate itself may have used the budget (approval only lifts calls)
+    if why:
+        return _stop_discover(run, why, results, dropped)
+
+    run.transition(State.VALIDATE_IDEAS, f"{len(survivors)} ideas")
     for idea in survivors:
+        why = over_budget(run)
+        if why:  # never start another M9 assessment once the run is over budget
+            return _stop_discover(run, why, results, dropped)
         ref = run.post(
             f"{PROFILE_URL}/ideas",
             {
@@ -670,35 +677,57 @@ def _discover(run: Run) -> State:
             f"{idea['one_liner']}\n{idea.get('details', '')}",
             b.profile,
         )
-        if dec.verdict is None:
+        if dec.verdict is None:  # this assessment went over budget: stop the whole run here
             dropped.append(f"{idea['title']}: not validated ({dec.stopped})")
-            continue
+            return _stop_discover(run, dec.stopped or "over budget", results, dropped)
         run.patch({"verdict": dec.verdict.model_dump(mode="json")})  # store this idea's card
         results.append((idea, ref["idea_id"], dec.verdict))
 
     run.transition(State.RANK)
-    results.sort(key=lambda x: (RANK[x[2].verdict], -(x[2].score or 0)))
-    out = DiscoverResult(
+    out = _discover_result(run, results, dropped)
+    run.patch(
+        {"status": "done", "spent_usd": run.spent_usd, "discover": out.model_dump(mode="json")}
+    )
+    run.transition(State.DONE, f"{len(results)} ideas, {len(dropped)} dropped")
+    return State.DONE
+
+
+def _discover_result(
+    run: Run, results: list[tuple[dict[str, Any], str, Verdict]], dropped: list[str]
+) -> DiscoverResult:
+    ranked = sorted(results, key=lambda x: (RANK[x[2].verdict], -(x[2].score or 0)))
+    return DiscoverResult(
         ideas=[
             DiscoveredIdea(
                 rank=i + 1,
                 idea_id=iid,
                 title=idea["title"][:200],
                 one_liner=idea["one_liner"],
-                niche=idea.get("niche") or (b.niche or ""),
+                niche=idea.get("niche") or (run.body.niche or ""),
                 gap_evidence_ids=idea["gap_evidence_ids"],
                 reason=idea.get("reason") or "",
                 verdict=v,
             )
-            for i, (idea, iid, v) in enumerate(results)
+            for i, (idea, iid, v) in enumerate(ranked)
         ],
         dropped=dropped,
     )
+
+
+def _stop_discover(
+    run: Run, why: str, results: list[tuple[dict[str, Any], str, Verdict]], dropped: list[str]
+) -> State:
+    """Over budget: end the run visibly, keeping the ideas already validated (ranked)."""
+    run.transition(State.STOPPED, why)
     run.patch(
-        {"status": "done", "spent_usd": run.spent_usd, "discover": out.model_dump(mode="json")}
+        {
+            "status": "stopped_budget",
+            "spent_usd": run.spent_usd,
+            "discover": _discover_result(run, results, dropped).model_dump(mode="json"),
+            "error": f"stopped: over budget ({why}); {len(results)} ideas validated before it",
+        }
     )
-    run.transition(State.DONE, f"{len(results)} ideas, {len(dropped)} dropped")
-    return State.DONE
+    return State.STOPPED
 
 
 # ---------------------------------------------------------------- Challenge (U8)

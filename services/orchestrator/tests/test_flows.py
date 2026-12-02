@@ -339,3 +339,59 @@ def test_unsupported_claim_is_removed_and_a_new_version_computed() -> None:
     dp = next(s for s in sent["scores"] if s["dimension"] == "demand_pain")
     assert dp["abstained"] and dp["score"] is None and sent["version"] == 2
     assert sent["run_id"] == "run_91" and f.patches[-1]["status"] == "done"
+
+
+# ---------------------------------------------------------------- Discover budget stop (#31 review)
+
+
+THREE = [{**IDEAS[0], "title": t} for t in ("LectureCards", "SlideQuiz", "NoteDrill")]
+NO_OBJECTIONS = {"result": [], "llm_calls": 1, "tokens": 5}
+
+
+def _costed_assess(costs: list[float]) -> Any:
+    it = iter(costs)
+
+    def assess(j: dict[str, Any]) -> dict[str, Any]:
+        return {**Fake().h["assess"](j), "cost_usd": next(it)}
+
+    return assess
+
+
+def _after_last(calls: list[str], name: str) -> list[str]:
+    i = max(k for k, c in enumerate(calls) if c == name)
+    return [c for c in calls[i + 1 :] if c != "trace"]
+
+
+@pytest.mark.parametrize(
+    ("costs", "assessed"),
+    [([0.20, 0.0, 0.0], 1), ([0.10, 0.10, 0.0], 2)],  # budget_usd is 0.15
+)
+def test_discover_stops_at_the_first_over_budget_assessment(
+    monkeypatch: pytest.MonkeyPatch, costs: list[float], assessed: int
+) -> None:
+    monkeypatch.setattr(main, "MAX_LLM_CALLS", 200)  # no approval: only the dollar budget bites
+    f = discover_fake(THREE, lambda j: NO_OBJECTIONS)
+    f.h["assess"] = _costed_assess(costs)
+    state = main.run_discover(body(kind="discover", idea_id=None, version=None, count=3), http=f)
+    assert state is main.State.STOPPED
+    assert f.calls.count("assess") == assessed  # the third survivor is never assessed
+    assert _after_last(f.calls, "assess") == []  # no M9 / model / verdict call after the stop
+    last = f.patches[-1]
+    assert last["status"] == "stopped_budget" and "over budget" in last["error"]
+    assert last["spent_usd"] == pytest.approx(sum(costs[:assessed]))
+    kept = last["discover"]["ideas"]
+    assert len(kept) == assessed - 1  # ideas validated before the stop are kept, ranked
+    assert last["discover"]["dropped"][-1].startswith(THREE[assessed - 1]["title"])
+    assert states(f)[-1] == "stopped_budget"
+
+
+def test_discover_over_budget_after_the_debate_validates_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main, "MAX_LLM_CALLS", 200)
+    f = discover_fake(THREE, lambda j: {**NO_OBJECTIONS, "cost_usd": 0.06})  # 3 x 0.06 > 0.15
+    state = main.run_discover(body(kind="discover", idea_id=None, version=None, count=3), http=f)
+    assert state is main.State.STOPPED
+    assert "assess" not in f.calls and "ideas" not in f.calls
+    assert f.patches[-1]["status"] == "stopped_budget"
+    assert f.patches[-1]["discover"]["ideas"] == []

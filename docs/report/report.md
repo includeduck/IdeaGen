@@ -281,16 +281,32 @@ signatures must come from the members themselves.
 
 ## Appendix A. Screenshots
 
-One line under each; they don't count towards the 10 pages. *(Images to be added.)*
+These don't count towards the 10 pages. "Rendered" means real command output (also kept in
+`docs/evidence/day6/`) drawn as a terminal image rather than captured from a screen.
 
-1. Protected `main` (branch rules) and a pull request with its required checks (#31).
-2. The merge-conflict pull request.
-3. A green GitHub Actions run (#32) and a failing one (run 46726523806).
-4. A green Jenkins run (build 14) and a failing one with automatic rollback (build 13).
-5. All pods running (`kubectl get pods`).
-6. A rollout and a rollback of the gateway under traffic.
-7. The NetworkPolicy test, 7 of 7 passing.
-8. The interface: profile, Discover results, verdict card, challenge, what-if version 2,
-   INSUFFICIENT EVIDENCE.
-9. A trace, the dashboard and a drift report.
-10. The retrieval result and the fine-tuning comparison.
+<div class="shot"><img src="screenshots/01b-branch-protection.png" alt=""><p>1. Protected <code>main</code>: pull requests only, 1 approval, stale approvals dismissed, the lint, test, contracts and ui checks required, conversations resolved, no bypass for admins.</p></div>
+
+<div class="shot"><img src="screenshots/01-pr-review-required.png" alt=""><p>1. A pull request (#32) that cannot merge without an approving review (public view).</p></div>
+
+<div class="shot"><img src="screenshots/02-merge-conflict-resolved-29.png" alt=""><p>2. The merge conflict on PR #29: commit 6bc8acf resolves a conflict in <code>docs/ai-usage-log.md</code> by merging <code>main</code> into the branch.</p></div>
+
+<div class="shot"><img src="screenshots/03a-actions-green.png" alt=""><p>3. A green GitHub Actions run: all 13 checks of PR #32, including the 9 per-service test jobs.</p></div>
+
+<div class="shot"><img src="screenshots/03b-actions-failing.png" alt=""><p>3. A failing GitHub Actions run: the UI job failed on PR #28.</p></div>
+
+<div class="shot"><img src="screenshots/04-jenkins-green-and-failing.png" alt=""><p>4. Jenkins: build #14 green (smoke test 3 min 37 s); build #13 failed its smoke test and rolled back. Eval runs only nightly, so Jenkins marks it as skipped after the failure.</p></div>
+
+<div class="shot"><img src="screenshots/05-all-pods-running.png" alt=""><p>5. All pods running in <code>idea-validator</code> (real <code>kubectl</code> output, rendered).</p></div>
+
+<div class="shot"><img src="screenshots/06-rollout-and-rollback.png" alt=""><p>6. A rollout of the gateway to a new image and <code>rollout undo</code>; 348 of 348 requests answered 200 meanwhile (real output, rendered).</p></div>
+
+<div class="shot"><img src="screenshots/07-networkpolicy-test.png" alt=""><p>7. The NetworkPolicy test: 7 of 7 pass; only M5 reaches the internet (real output, rendered).</p></div>
+
+<div class="shot"><img src="screenshots/08a-ui-start.png" alt=""><p>8. The web interface's start page (signed out).</p></div>
+
+<div class="shot"><img src="screenshots/09a-trace-and-replay.png" alt=""><p>9. The trace of <code>run_8d5a82d49e80</code> and its identical replay from the trace (real output, rendered).</p></div>
+
+<div class="shot"><img src="screenshots/09b-dashboard-eval-and-drift.png" alt=""><p>9, 10. The M13 dashboard: latest evaluation with the retrieval result, verdict vs labels, replay and drift; history; recent runs.</p></div>
+
+**Still to add:** the interface (profile, Discover results, verdict card, challenge, what-if
+version 2, INSUFFICIENT EVIDENCE) and the fine-tuning comparison.

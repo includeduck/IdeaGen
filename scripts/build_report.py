@@ -9,6 +9,7 @@ Markdown -> HTML (tables, figure inlined) -> PDF with headless Chrome or Edge (A
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -37,6 +38,9 @@ code { font: 8.8pt Consolas, monospace; background: #f4f4f4; padding: 0 2px; }
 img { width: 100%; max-height: 105mm; object-fit: contain; display: block; margin: 6pt 0 2pt; }
 em { color: #333; }
 h2#appendix-a-screenshots { break-before: page; }
+.shot { break-inside: avoid; margin: 0 0 8pt; }
+.shot img { max-height: 118mm; border: 1px solid #ccc; }
+.shot p { margin: 2pt 0 0; font-size: 9pt; }
 """
 
 
@@ -61,6 +65,12 @@ def main() -> int:
     body = markdown.markdown(md, extensions=["tables", "toc", "sane_lists"])
     # inline the figure so the PDF never depends on a file path
     body = body.replace('<img alt="Architecture" src="architecture.svg" />', svg)
+    # screenshots: the page is rendered from a temp folder, so point images at the real files
+    body = re.sub(
+        r'src="(screenshots/[^"]+)"',
+        lambda m: f'src="{(SRC.parent / m.group(1)).resolve().as_uri()}"',
+        body,
+    )
     html = f"<!doctype html><meta charset=utf-8><style>{CSS}</style><body>{body}</body>"
     with tempfile.TemporaryDirectory() as tmp:
         page = Path(tmp) / "report.html"

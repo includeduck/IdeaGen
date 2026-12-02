@@ -8,6 +8,7 @@ Each image needs a one-line caption, as in report Appendix A. Images go in
 
 | File | Caption |
 |---|---|
+| `01b-branch-protection.png` | Branch protection for `main`: PRs only, 1 approval, stale approvals dismissed, lint/test/contracts/ui required, conversations resolved, no bypass (captured by Wasay) |
 | `01-pr-review-required.png` | PR #32: GitHub requires an approving review before merging (public view) |
 | `02-merge-conflict-resolved-29.png` | Commit 6bc8acf on PR #29: a real merge conflict in `docs/ai-usage-log.md`, resolved by merging `main` |
 | `03a-actions-green.png` | A green GitHub Actions run: all 13 checks of PR #32, including the 9 per-service test jobs |
@@ -24,7 +25,6 @@ Each image needs a one-line caption, as in report Appendix A. Images go in
 
 | # | What | How | Who |
 |---|---|---|---|
-| 1 | Protected `main` and the required checks on a PR | Signed in: Settings → Branches (rule for `main`); PR #32's merge box ("required" checks) | Wasay |
 | 2 | The merge-conflict PR (if doing the planned one) | The `T_go` exercise in plan §6; or caption #29 as above | both |
 | 4 | (optional) build #13's console showing the rollback | http://localhost:8090/job/ideagen/13/console, the end of the log | Wasay |
 | 8 | Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE | http://localhost:8081/, signed in. Real scores need a working model | Rayyan (UI owner) |

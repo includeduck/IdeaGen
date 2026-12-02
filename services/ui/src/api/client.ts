@@ -1,13 +1,20 @@
 import type {
   AnswerRequest,
   ApproveRequest,
+  ChallengeRequest,
+  ChallengeResponse,
+  CompareResponse,
   DiscoverRequest,
+  IdeaSummary,
+  IdeaVersionOut,
   ProfileUpdate,
   Run,
   RunCreated,
   RunEvent,
   StudentProfile,
   TokenResponse,
+  ValidateRequest,
+  WhatIfApplyRequest,
 } from './types'
 
 let accessToken: string | null = null
@@ -84,8 +91,40 @@ export function getRun(id: string): Promise<Run> {
   return request(`/runs/${encodeURIComponent(id)}`)
 }
 
+export function challengeClaim(ideaId: string, input: ChallengeRequest): Promise<ChallengeResponse> {
+  return request(`/ideas/${encodeURIComponent(ideaId)}/challenge`, {
+    method: 'POST', body: JSON.stringify(input),
+  })
+}
+
+export function applyWhatIf(ideaId: string, input: WhatIfApplyRequest): Promise<RunCreated> {
+  return request(`/ideas/${encodeURIComponent(ideaId)}/whatif`, {
+    method: 'POST', body: JSON.stringify(input),
+  })
+}
+
+export function listIdeas(): Promise<IdeaSummary[]> {
+  return request('/ideas')
+}
+
+export function listIdeaVersions(ideaId: string): Promise<IdeaVersionOut[]> {
+  return request(`/ideas/${encodeURIComponent(ideaId)}/versions`)
+}
+
+export function compareIdeas(
+  a: { ideaId: string; version: number },
+  b: { ideaId: string; version: number },
+): Promise<CompareResponse> {
+  const query = new URLSearchParams({ a: `${a.ideaId}:${a.version}`, b: `${b.ideaId}:${b.version}` })
+  return request(`/compare?${query.toString()}`)
+}
+
 export function startDiscover(input: DiscoverRequest): Promise<RunCreated> {
   return request('/discover', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function startValidate(input: ValidateRequest): Promise<RunCreated> {
+  return request('/validate', { method: 'POST', body: JSON.stringify(input) })
 }
 
 export function answerQuestion(runId: string, input: AnswerRequest): Promise<Run> {

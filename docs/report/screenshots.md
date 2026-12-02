@@ -1,18 +1,30 @@
 # Screenshots for the submission (brief section 6.3)
 
-Each image needs a one-line caption, as in report Appendix A. Save the images as
-`docs/report/screenshots/NN-name.png`. Text evidence for most of them is already in
-`docs/evidence/day6/`.
+Each image needs a one-line caption, as in report Appendix A. Images go in
+`docs/report/screenshots/`. "Rendered output" means real command output (also kept in
+`docs/evidence/day6/`) rendered as a terminal-style image, not a capture of a screen.
 
-| # | What | How to get it | Who |
+## Taken (2 Dec 2026, `main` at 115cb21)
+
+| File | Caption |
+|---|---|
+| `01-pr-review-required.png` | PR #32: GitHub requires an approving review before merging (public view) |
+| `02-merge-conflict-resolved-29.png` | Commit 6bc8acf on PR #29: a real merge conflict in `docs/ai-usage-log.md`, resolved by merging `main` |
+| `03a-actions-green.png` | A green GitHub Actions run: all 13 checks of PR #32, including the 9 per-service test jobs |
+| `03b-actions-failing.png` | A failing GitHub Actions run: the UI job failed on PR #28 |
+| `05-all-pods-running.png` | All pods running in namespace `idea-validator` (rendered output of `kubectl get pods`) |
+| `06-rollout-and-rollback.png` | Gateway rollout to a new image and `rollout undo`, with 348 of 348 requests answered 200 meanwhile (rendered output) |
+| `07-networkpolicy-test.png` | NetworkPolicy test: 7 of 7 pass; only M5 reaches the internet (rendered output) |
+| `08a-ui-start.png` | The web interface's start page, signed out |
+| `09a-trace-and-replay.png` | The trace of `run_8d5a82d49e80` and its identical replay (rendered output) |
+| `09b-dashboard-eval-and-drift.png` | M13 dashboard: latest evaluation (retrieval, verdict vs labels, replay, drift), history and recent runs |
+
+## Still needed
+
+| # | What | How | Who |
 |---|---|---|---|
-| 1 | Protected `main` and a pull request with required checks | GitHub → Settings → Branches (rule for `main`); then PR #31 or #32 → Checks | Wasay |
-| 2 | The merge-conflict pull request | Not done as planned yet (the `T_go` exercise in plan §6). Otherwise, the history of #29: commit 6bc8acf resolved a real conflict in `docs/ai-usage-log.md` | both |
-| 3 | A green and a failing GitHub Actions run | Green: PR #32's run. Failing: https://github.com/includeduck/IdeaGen/actions/runs/46726523806 | Rayyan / Wasay |
-| 4 | A green and a failing Jenkins run | http://localhost:8090/job/ideagen/ → build 14 (green) and build 13 (failing, with the automatic rollback in its console) | Wasay |
-| 5 | All pods running | `kubectl -n idea-validator get pods` | Wasay |
-| 6 | A rollout and a rollback | Terminal output in `docs/evidence/day6/rollout-rollback.txt`; to show it live: `kubectl -n idea-validator set image deploy/gateway gateway=ideagen-registry:5050/gateway:day5`, `rollout status`, then `rollout undo` | Wasay |
-| 7 | The NetworkPolicy test | `bash scripts/networkpolicy_test.sh` (7/7 PASS) | Wasay |
-| 8 | The interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE | http://localhost:8081/. Needs a working model for real scores (only INSUFFICIENT EVIDENCE works while the free quota is spent) | Rayyan (UI owner) |
-| 9 | A trace, the dashboard and a drift report | `kubectl -n idea-validator port-forward svc/agentops 8099:8000`; http://localhost:8099/dashboard; trace: `kubectl -n idea-validator exec deploy/agentops -- python -m src.replay run_8d5a82d49e80` | Wasay |
-| 10 | The retrieval result and the fine-tuning comparison | Retrieval: the table in DDR 0002 or the dashboard's retrieval section. Fine-tuning: not run yet | Wasay / Rayyan |
+| 1 | Protected `main` and the required checks on a PR | Signed in: Settings → Branches (rule for `main`); PR #32's merge box ("required" checks) | Wasay |
+| 2 | The merge-conflict PR (if doing the planned one) | The `T_go` exercise in plan §6; or caption #29 as above | both |
+| 4 | A green and a failing Jenkins run | http://localhost:8090/job/ideagen/ → build 14 (green), build 13 (failing; its console shows the rollback). User `admin`, password in `jenkins/.env` | Wasay |
+| 8 | Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE | http://localhost:8081/, signed in. Real scores need a working model | Rayyan (UI owner) |
+| 10 | Fine-tuning comparison | Not run yet | Rayyan |

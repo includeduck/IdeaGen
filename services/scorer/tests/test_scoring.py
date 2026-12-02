@@ -92,3 +92,26 @@ def test_evidence_is_framed_as_data_not_instructions() -> None:
 
 def test_every_dimension_has_a_rubric() -> None:
     assert all(scoring.rubric(d).dimension == d for d in Dimension)
+
+
+def test_usage_headers_count_every_call_and_its_cost() -> None:
+    from fastapi.testclient import TestClient
+    from src import main
+
+    def chat(messages, run_id):
+        return LLMResponse(
+            ok=True, model="m", content="not json", tokens_in=100, tokens_out=20, cost_usd=0.003
+        )
+
+    out = scoring.score(REQ, chat=chat)  # invalid twice: retried, then abstains
+    assert main.usage(out) == (2, 240, 0.006)
+
+    orig = scoring.score
+    try:
+        scoring.score = lambda body: orig(body, chat=chat)  # type: ignore[assignment]
+        r = TestClient(main.app).post("/score", json=REQ.model_dump(mode="json"))
+    finally:
+        scoring.score = orig  # type: ignore[assignment]
+    assert r.status_code == 200 and r.json()["abstained"]
+    assert (r.headers["x-llm-calls"], r.headers["x-llm-tokens"]) == ("2", "240")
+    assert r.headers["x-llm-cost-usd"] == "0.006000"

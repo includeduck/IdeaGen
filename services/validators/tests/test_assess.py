@@ -46,7 +46,15 @@ class FakeHTTP:
                     abstained=True,
                     abstain_reason="no evidence",
                 )
-            return httpx.Response(200, json=body, request=req)
+            usage = {"X-LLM-Calls": "0", "X-LLM-Tokens": "0", "X-LLM-Cost-USD": "0"}
+            if json["evidence"]:  # one model call (two for demand: a retry), $0.002 each
+                n = 2 if dim == "demand_pain" else 1
+                usage = {
+                    "X-LLM-Calls": str(n),
+                    "X-LLM-Tokens": str(120 * n),
+                    "X-LLM-Cost-USD": f"{0.002 * n:.6f}",
+                }
+            return httpx.Response(200, json=body, headers=usage, request=req)
         if url.endswith("/llm/chat"):
             system = json["messages"][0]["content"]
             key = next(k for k in self.llm if k in system)
@@ -58,6 +66,7 @@ class FakeHTTP:
                     "content": _dumps(self.llm[key]),
                     "tokens_in": 50,
                     "tokens_out": 10,
+                    "cost_usd": 0.001,
                 },
                 request=req,
             )
@@ -91,7 +100,9 @@ def test_six_scores_and_gate_inputs() -> None:
     assert feas.features["hours_margin"] == PROFILE.available_hours - 180
     assert feas.features["skill_overlap"] == round(2 / 3, 2)  # python, react of 3 needed
     assert http.calls.count("score") == 6 and http.calls.count("chat") == 3
-    assert a.llm_calls == 6 + 3 and a.tokens == 3 * 60
+    # scorer usage comes from its X-LLM-* headers: 6 scorings, one retried
+    assert a.llm_calls == 7 + 3 and a.tokens == 7 * 120 + 3 * 60
+    assert a.cost_usd == round(7 * 0.002 + 3 * 0.001, 6)
 
 
 def test_blockers_and_duplicates_need_real_evidence() -> None:

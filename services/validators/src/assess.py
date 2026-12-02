@@ -62,6 +62,7 @@ class Assessment:
     evidence: list[EvidenceItem]
     llm_calls: int = 0
     tokens: int = 0
+    cost_usd: float = 0.0
     trace: list[TraceRecord] = field(default_factory=list)
 
 
@@ -74,6 +75,7 @@ class Ctx:
         self.http = http
         self.calls = 0
         self.tokens = 0
+        self.cost_usd = 0.0
         self.records: list[TraceRecord] = []
 
     def trace(
@@ -124,7 +126,7 @@ class Ctx:
         try:
             r = self.http.post(f"{SCORER_URL}/score", json=req.model_dump(mode="json"), timeout=T)
             r.raise_for_status()
-            self.calls += 1
+            self._add_scorer_usage(r.headers)
             return DimensionScore.model_validate(r.json())
         except Exception as exc:
             return DimensionScore(
@@ -138,6 +140,15 @@ class Ctx:
                 abstained=True,
                 abstain_reason=f"scorer unavailable: {type(exc).__name__}",
             )
+
+    def _add_scorer_usage(self, headers: Any) -> None:
+        """M10 reports its model usage in X-LLM-* headers (calls include its retry)."""
+        try:
+            self.calls += int(headers.get("X-LLM-Calls", 1))
+            self.tokens += int(headers.get("X-LLM-Tokens", 0))
+            self.cost_usd += float(headers.get("X-LLM-Cost-USD", 0.0))
+        except (TypeError, ValueError):
+            self.calls += 1
 
     def ask_json(self, agent: str, system: str, user: str) -> dict[str, Any] | None:
         t0 = time.monotonic()
@@ -159,6 +170,7 @@ class Ctx:
             return None
         self.calls += 1
         self.tokens += resp.tokens_in + resp.tokens_out
+        self.cost_usd += resp.cost_usd
         self.trace(
             agent,
             TraceKind.LLM_CALL,
@@ -338,5 +350,6 @@ def assess(
         evidence=evidence,
         llm_calls=ctx.calls,
         tokens=ctx.tokens,
+        cost_usd=round(ctx.cost_usd, 6),
         trace=ctx.records,
     )

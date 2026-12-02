@@ -199,6 +199,7 @@ def _validate(run: Run) -> State:
     a = r.json()
     run.llm_calls += int(a.get("llm_calls", 0))
     run.tokens += int(a.get("tokens", 0))
+    run.spent_usd += float(a.get("cost_usd", 0.0))
     scores = [DimensionScore.model_validate(s) for s in a["scores"]]
     gates = GateInputs.model_validate(a["gate_inputs"])
     abstained = [s.dimension.value for s in scores if s.abstained]

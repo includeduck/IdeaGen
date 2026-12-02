@@ -75,14 +75,29 @@ def test_happy_path_walks_every_state_and_records_a_replayable_decision() -> Non
     assert [t["step_id"] for t in fake.traces] == list(range(1, len(fake.traces) + 1))
 
 
-@pytest.mark.parametrize("over", [{"llm_calls": 41}, {"tokens": 999_999}])
-def test_over_budget_stops_before_the_verdict(over: dict[str, int]) -> None:
+@pytest.mark.parametrize("over", [{"llm_calls": 41}, {"tokens": 999_999}, {"cost_usd": 0.16}])
+def test_over_budget_stops_before_the_verdict(over: dict[str, float]) -> None:
     fake = Fake()
     fake.assess = {**fake.assess, **over}
     assert main.run_validate(body(), http=fake) is main.State.STOPPED
     assert fake.verdict_requests == []
     assert fake.patches[-1]["status"] == "stopped_budget"
     assert "over budget" in fake.patches[-1]["error"]
+
+
+def test_model_cost_is_counted_against_the_dollar_budget() -> None:
+    """budget_usd is 0.15: $0.16 of model cost stops the run before M11, $0.14 does not."""
+    over = Fake()
+    over.assess = {**over.assess, "cost_usd": 0.16}
+    assert main.run_validate(body(), http=over) is main.State.STOPPED
+    assert over.verdict_requests == []
+    assert over.patches[-1]["spent_usd"] == 0.16
+    assert "$0.1600 > budget $0.15" in over.patches[-1]["error"]
+
+    under = Fake()
+    under.assess = {**under.assess, "cost_usd": 0.14}
+    assert main.run_validate(body(), http=under) is main.State.DONE
+    assert len(under.verdict_requests) == 1 and under.patches[-1]["spent_usd"] == 0.14
 
 
 def test_a_failing_service_ends_the_run_as_failed_with_the_reason() -> None:

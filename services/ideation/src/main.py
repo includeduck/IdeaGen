@@ -44,6 +44,7 @@ class AgentResult(Contract):
     result: Any
     llm_calls: int
     tokens: int
+    cost_usd: float = 0.0
 
 
 @app.get("/health")
@@ -81,7 +82,10 @@ def _done(
     except httpx.HTTPError:
         pass
     return AgentResult(
-        result=result, llm_calls=len(calls), tokens=sum(c.tokens_in + c.tokens_out for c in calls)
+        result=result,
+        llm_calls=len(calls),
+        tokens=sum(c.tokens_in + c.tokens_out for c in calls),
+        cost_usd=round(sum(c.cost_usd for c in calls), 6),
     )
 
 

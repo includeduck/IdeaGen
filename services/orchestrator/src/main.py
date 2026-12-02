@@ -204,7 +204,7 @@ class Run:
     def count(self, d: dict[str, Any]) -> None:
         self.llm_calls += int(d.get("llm_calls", 0))
         self.tokens += int(d.get("tokens", 0))
-        self.spent_usd = self.llm_calls * USD_PER_CALL
+        self.spent_usd += float(d.get("cost_usd", 0.0))  # model cost the agents report
 
     def wait_for(self, kind: str, ref: str, status: str, pending: dict[str, Any]) -> Any:
         w = _waits[self.body.run_id] = _Wait(kind, ref)

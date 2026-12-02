@@ -27,6 +27,8 @@ class AssessResponse(Contract):
     evidence: list[EvidenceItem]
     llm_calls: int
     tokens: int
+    cost_usd: float = 0.0
+    """Model cost of the whole assessment (M9's own calls and M10's), for M3's dollar budget."""
 
 
 app = FastAPI(title="IdeaGen M9 Validation agents", version="0.4.0")
@@ -51,4 +53,5 @@ def post_assess(body: AssessRequest) -> AssessResponse:
         evidence=a.evidence,
         llm_calls=a.llm_calls,
         tokens=a.tokens,
+        cost_usd=a.cost_usd,
     )

@@ -33,12 +33,29 @@ def ready(response: Response) -> Ready:
     return Ready(ready=rubrics_ok, checks={"rubrics": rubrics_ok})
 
 
+USAGE_HEADERS = ("X-LLM-Calls", "X-LLM-Tokens", "X-LLM-Cost-USD")
+"""Model usage of this scoring, for the caller's run budget. Sent as headers because the body is
+the frozen DimensionScore contract."""
+
+
 @app.post("/score")
-def post_score(body: ScoreRequest) -> DimensionScore:
+def post_score(body: ScoreRequest, response: Response) -> DimensionScore:
     t0 = time.monotonic()
     out = scoring.score(body)
     _trace(body, out, int((time.monotonic() - t0) * 1000))
+    calls, tokens, cost = usage(out)
+    response.headers[USAGE_HEADERS[0]] = str(calls)
+    response.headers[USAGE_HEADERS[1]] = str(tokens)
+    response.headers[USAGE_HEADERS[2]] = f"{cost:.6f}"
     return out.score
+
+
+def usage(out: scoring.Outcome) -> tuple[int, int, float]:
+    return (
+        len(out.calls),
+        sum(c.tokens_in + c.tokens_out for c in out.calls),
+        sum(c.cost_usd for c in out.calls),
+    )
 
 
 def _trace(req: ScoreRequest, out: scoring.Outcome, latency_ms: int) -> None:

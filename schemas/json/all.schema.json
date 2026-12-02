@@ -1525,6 +1525,158 @@
       "title": "InputRailResponse",
       "type": "object"
     },
+    "LLMAttempt": {
+      "additionalProperties": false,
+      "properties": {
+        "latency_ms": {
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "status",
+        "latency_ms"
+      ],
+      "title": "LLMAttempt",
+      "type": "object"
+    },
+    "LLMMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "role": {
+          "pattern": "^(system|user|assistant)$",
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "title": "LLMMessage",
+      "type": "object"
+    },
+    "LLMRequest": {
+      "additionalProperties": false,
+      "description": "``POST /llm/chat`` on M5: the only way any pod reaches the hosted model (only M5 has\ninternet egress and holds the API key). M5 tries the configured models in order.",
+      "properties": {
+        "json_mode": {
+          "default": true,
+          "title": "Json Mode",
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "default": 2000,
+          "maximum": 8000,
+          "minimum": 1,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/LLMMessage"
+          },
+          "minItems": 1,
+          "title": "Messages",
+          "type": "array"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "pattern": "^run_[A-Za-z0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "temperature": {
+          "default": 0.0,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Temperature",
+          "type": "number"
+        }
+      },
+      "required": [
+        "messages"
+      ],
+      "title": "LLMRequest",
+      "type": "object"
+    },
+    "LLMResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "items": {
+            "$ref": "#/$defs/LLMAttempt"
+          },
+          "title": "Attempts",
+          "type": "array"
+        },
+        "content": {
+          "default": "",
+          "title": "Content",
+          "type": "string"
+        },
+        "cost_usd": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Cost Usd",
+          "type": "number"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "tokens_in": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tokens In",
+          "type": "integer"
+        },
+        "tokens_out": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tokens Out",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ok"
+      ],
+      "title": "LLMResponse",
+      "type": "object"
+    },
     "LoginRequest": {
       "additionalProperties": false,
       "properties": {

@@ -53,6 +53,8 @@ MODELS: list[type[BaseModel]] = [
     internal.ErrorBody,
     internal.FetchRequest,
     internal.FetchResponse,
+    internal.LLMRequest,
+    internal.LLMResponse,
     internal.SearchRequest,
     internal.SearchResponse,
     internal.ScoreRequest,

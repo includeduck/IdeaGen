@@ -19,18 +19,19 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: analyst
-          image: ideagen-registry:5050/stub:dev
+          image: ideagen-registry:5050/analyst:dev
           ports: [{ name: http, containerPort: 8000 }]
           envFrom:
             - configMapRef: { name: app-config }
           env:
-            - { name: SERVICE_NAME, value: analyst }
+            - name: DATABASE_URL   # read-only use of the kb_ tables
+              valueFrom: { secretKeyRef: { name: app-secrets, key: DATABASE_URL } }
           readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3, failureThreshold: 3 }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 3 }
           lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }  # keep serving while endpoints update
           resources:
-            requests: { cpu: 20m, memory: 64Mi }
-            limits: { cpu: 200m, memory: 128Mi }
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: "1", memory: 384Mi }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }

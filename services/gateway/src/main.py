@@ -38,7 +38,7 @@ from starlette.routing import Match
 
 from . import auth, ratelimit
 from .auth import UserId
-from .clients import kb, orchestrator, profile
+from .clients import agentops, kb, orchestrator, profile
 
 RUN_BUDGET_USD = float(os.environ.get("RUN_BUDGET_USD", "0.15"))
 RUBRICS_VERSION = os.environ.get("RUBRICS_VERSION", "r1")
@@ -256,14 +256,15 @@ def run_events(
     request: Request,
     uid: Annotated[str, Depends(_sse_user)],
 ) -> StreamingResponse:
-    """Status-level SSE: one event per status change, the verdict, then run_finished.
-    Agent/tool-level events are added when M3 emits them (Day 4)."""
+    """Live run progress (U3): status changes, then every agent step, tool call and model call
+    from the run's M13 trace (with cumulative spend), the verdict, and run_finished."""
     _own_run(run_id, uid)
     last_id = request.headers.get("last-event-id")
     start_seq = int(last_id) + 1 if last_id and last_id.isdigit() else 0
 
     def stream() -> Iterator[str]:
         seq, last_status, deadline = 0, None, time.monotonic() + SSE_MAX_S
+        traced, spent = 0, 0.0
         while time.monotonic() < deadline:
             run = Run.model_validate(profile.json("GET", f"/runs/{run_id}"))
             events: list[RunEvent] = []
@@ -280,6 +281,8 @@ def run_events(
                 ev.question, ev.approval = run.pending_question, run.pending_approval
                 events.append(ev)
                 last_status = run.status
+            new, traced, spent = _trace_events(run, traced, spent, seq + len(events))
+            events.extend(new)
             if run.status in TERMINAL:
                 if run.verdict is not None:
                     v = _ev(run, seq + len(events), EventType.VERDICT, now, "verdict ready")
@@ -299,6 +302,47 @@ def run_events(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+_KIND = {
+    "tool_call": EventType.TOOL_CALL,
+    "llm_call": EventType.LLM_CALL,
+    "decision": EventType.DECISION,
+}
+
+
+def _trace_events(run: Run, seen: int, spent: float, seq: int) -> tuple[list[RunEvent], int, float]:
+    """New M13 trace records for this run as RunEvents. Best effort: no trace, no events."""
+    try:
+        r = agentops.call("GET", f"/runs/{run.run_id}/trace")
+    except HTTPException:  # M13 down: the stream still shows status changes
+        return [], seen, spent
+    if r.status_code != 200:
+        return [], seen, spent
+    records = r.json().get("records", [])
+    out: list[RunEvent] = []
+    for rec in records[seen:]:
+        spent += float(rec.get("cost_usd") or 0)
+        state = rec.get("tool") == "state"
+        kind = EventType.AGENT_STARTED if state else _KIND.get(rec["kind"], EventType.DECISION)
+        msg = (
+            rec.get("output", "")
+            if state
+            else (
+                f"{rec.get('tool') or rec['kind']}: {(rec.get('output') or '')[:160]}"
+                + (
+                    f" ({rec.get('tokens_in', 0) + rec.get('tokens_out', 0)} tokens)"
+                    if rec["kind"] == "llm_call"
+                    else ""
+                )
+                + (f" [error: {rec['error']}]" if rec.get("error") else "")
+            )
+        )
+        ev = _ev(run, seq + len(out), kind, rec["ts"], msg[:300])
+        ev.agent, ev.tool = rec["agent"], rec.get("tool")
+        ev.step_cost_usd, ev.spent_usd = float(rec.get("cost_usd") or 0), round(spent, 6)
+        out.append(ev)
+    return out, len(records), spent
 
 
 def _ev(run: Run, seq: int, kind: EventType, ts: Any, msg: str) -> RunEvent:

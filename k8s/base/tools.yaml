@@ -25,6 +25,8 @@ spec:
             - configMapRef: { name: app-config }
           env:
             - { name: SCOUT_USER_AGENT, value: "IdeaGen/1.0 (CS4032 student project; research evidence scout)" }
+            - name: HOSTED_MODEL_API_KEY   # only M5 holds the model key
+              valueFrom: { secretKeyRef: { name: app-secrets, key: HOSTED_MODEL_API_KEY, optional: true } }
           readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3, failureThreshold: 3 }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 3 }
           lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }  # keep serving while endpoints update

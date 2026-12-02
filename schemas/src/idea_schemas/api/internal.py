@@ -87,6 +87,40 @@ class FetchResponse(Contract):
     fetched_at: Timestamp
 
 
+class LLMMessage(Contract):
+    role: Annotated[str, Field(pattern=r"^(system|user|assistant)$")]
+    content: str
+
+
+class LLMRequest(Contract):
+    """``POST /llm/chat`` on M5: the only way any pod reaches the hosted model (only M5 has
+    internet egress and holds the API key). M5 tries the configured models in order."""
+
+    messages: Annotated[list[LLMMessage], Field(min_length=1)]
+    max_tokens: Annotated[int, Field(ge=1, le=8000)] = 2000
+    temperature: Annotated[float, Field(ge=0, le=2)] = 0.0
+    json_mode: bool = True
+    """Ask for a JSON object (models that ignore it are still validated by the caller)."""
+    run_id: RunId | None = None
+
+
+class LLMAttempt(Contract):
+    model: str
+    status: str
+    """``ok``, ``rate_limited``, ``empty``, ``http_<code>``, ``timeout`` or ``error``."""
+    latency_ms: Annotated[int, Field(ge=0)]
+
+
+class LLMResponse(Contract):
+    ok: bool
+    model: str | None = None
+    content: str = ""
+    tokens_in: Annotated[int, Field(ge=0)] = 0
+    tokens_out: Annotated[int, Field(ge=0)] = 0
+    cost_usd: NonNegFloat = 0.0
+    attempts: list[LLMAttempt] = Field(default_factory=list)
+
+
 # ---------------------------------------------------------------- M6 Knowledge Base
 
 

@@ -1,0 +1,5 @@
+# idea-schemas is installed separately (CI: pip install -e "schemas[dev]"; Docker: pip install ./schemas)
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+httpx==0.29.0
+prometheus-client==0.26.0

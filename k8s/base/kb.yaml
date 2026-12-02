@@ -42,8 +42,8 @@ spec:
           livenessProbe: { httpGet: { path: /health, port: http }, initialDelaySeconds: 20, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 3 }
           lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }  # keep serving while endpoints update
           resources:
-            requests: { cpu: 200m, memory: 384Mi }
-            limits: { cpu: "1", memory: 768Mi }
+            requests: { cpu: 200m, memory: 400Mi }   # measured idle 325Mi
+            limits: { cpu: "1", memory: 1Gi }        # measured peak 769Mi (6 parallel searches)
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }

@@ -8,7 +8,7 @@ def test_fetch_endpoint_returns_frozen_block_response_without_external_access() 
     with TestClient(app) as client:
         assert client.get("/ready").json() == {
             "ready": True,
-            "checks": {"fetch_client": True},
+            "checks": {"fetch_client": True, "hosted_model": False},  # no key in tests
         }
         response = client.post(
             "/fetch",

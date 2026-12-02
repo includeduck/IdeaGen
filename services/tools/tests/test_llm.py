@@ -104,4 +104,20 @@ def test_all_rate_limited_waits_once_then_retries_the_chain() -> None:
     r = asyncio.run(p.chat(REQ))
     assert r.ok and r.model == "m/primary:free"
     assert seen == ["m/primary:free", "m/second:free", "m/third:free", "m/primary:free"]
-    assert waited == [llm.RETRY_AFTER_S]
+    assert waited.count(llm.RETRY_AFTER_S) == 1  # plus pacing waits between sends
+
+
+def test_sends_are_spaced_to_respect_the_free_tier_rate() -> None:
+    waited: list[float] = []
+
+    async def fake_sleep(s: float) -> None:
+        waited.append(s)
+
+    p = llm.LLMProxy(transport=httpx.MockTransport(lambda r: ok('{"x": 1}')), sleep=fake_sleep)
+
+    async def two() -> None:
+        await p.chat(REQ)
+        await p.chat(REQ)
+
+    asyncio.run(two())
+    assert len(waited) == 1 and 0 < waited[0] <= llm.MIN_INTERVAL_S

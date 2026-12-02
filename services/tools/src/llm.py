@@ -18,6 +18,9 @@ from idea_schemas.api.internal import LLMAttempt, LLMRequest, LLMResponse
 
 TIMEOUT = httpx.Timeout(float(os.environ.get("HOSTED_MODEL_TIMEOUT_S", "45")), connect=5.0)
 RETRY_AFTER_S = float(os.environ.get("HOSTED_MODEL_RETRY_AFTER_S", "6"))
+MIN_INTERVAL_S = float(os.environ.get("HOSTED_MODEL_MIN_INTERVAL_S", "3.2"))
+"""Free models allow ~20 requests/minute. One Validate run makes ~10 calls within seconds, which
+got most of them rejected; spacing sends >= 3.2 s apart (~18/min) queues them instead."""
 ALLOWED_HOSTS = {"openrouter.ai"}
 
 
@@ -38,12 +41,22 @@ class LLMProxy:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._sleep = sleep
+        self._send_lock = asyncio.Lock()
+        self._last_send = 0.0
         base = os.environ.get("HOSTED_MODEL_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/")
         host = httpx.URL(base).host
         if host not in ALLOWED_HOSTS:
             raise ValueError(f"hosted model host {host!r} is not allow-listed")
         self._url = f"{base}/chat/completions"
         self._client = httpx.AsyncClient(transport=transport, timeout=TIMEOUT)
+
+    async def _pace(self) -> None:
+        """Space outgoing requests MIN_INTERVAL_S apart (across all concurrent callers)."""
+        async with self._send_lock:
+            wait = self._last_send + MIN_INTERVAL_S - time.monotonic()
+            if wait > 0:
+                await self._sleep(wait)
+            self._last_send = time.monotonic()
 
     async def aclose(self) -> None:
         await self._client.aclose()
@@ -68,6 +81,7 @@ class LLMProxy:
                     body["response_format"] = {"type": "json_object"}
                 t0 = time.monotonic()
                 try:
+                    await self._pace()
                     r = await self._client.post(
                         self._url,
                         json=body,

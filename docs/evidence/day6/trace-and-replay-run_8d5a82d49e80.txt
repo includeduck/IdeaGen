@@ -1,0 +1,27 @@
+11:51:22 orchestrator             decision  state             0 ms      0 tok  
+11:51:22 orchestrator             decision  state             0 ms      0 tok  
+11:51:25 demand_scorer            tool_call search_kb      3381 ms      0 tok  
+11:51:28 competition_scorer       tool_call search_kb      5971 ms      0 tok  
+11:51:32 risk_scorer              tool_call search_kb     10291 ms      0 tok  
+11:51:34 demand_pain_scorer       llm_call  score          9156 ms   3152 tok  
+11:51:46 competition_scorer       llm_call  score         18435 ms   2042 tok  
+11:51:47 risk_blockers            llm_call  llm_chat      14954 ms   1485 tok  FALLBACK 
+11:54:08 differentiation_scorer   llm_call  score        142071 ms   2633 tok  
+11:54:19 risk_scorer              llm_call  score        151493 ms   1847 tok  
+11:54:33 feasibility_estimator    llm_call  llm_chat      24953 ms    512 tok  
+11:58:30 feasibility_scorer       llm_call  score        236886 ms   5360 tok  
+11:58:49 learning_scorer          llm_call  score         19174 ms      0 tok  ERROR hosted model unavailable (all models failed)
+11:58:49 validators               tool_call assess       447582 ms      0 tok  
+11:58:49 orchestrator             decision  state             0 ms      0 tok  
+11:58:49 orchestrator             decision  state             0 ms      0 tok  
+11:58:49 verdict_engine           decision  verdict           5 ms      0 tok  
+11:58:49 orchestrator             decision  state             0 ms      0 tok  
+11:58:49 orchestrator             decision  state             0 ms      0 tok  
+{
+  "run_id": "run_8d5a82d49e80",
+  "replayed": true,
+  "identical": true,
+  "differences": {},
+  "verdict": "INSUFFICIENT_EVIDENCE",
+  "score": null
+}

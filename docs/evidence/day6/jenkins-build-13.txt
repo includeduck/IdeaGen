@@ -1,0 +1,59 @@
+Started by an SCM change
+Checking out Revision 791c98fa03efdfa05f04f84bb4b354297de5295e (refs/remotes/origin/main)
+Commit message: "Merge pull request #30 from includeduck/feat/day4-validate"
+Checking out Revision 791c98fa03efdfa05f04f84bb4b354297de5295e (refs/remotes/origin/main)
+Commit message: "Merge pull request #30 from includeduck/feat/day4-validate"
+[2026-12-02T13:13:13.648Z] + ./scripts/build_images.sh 791c98f
+[2026-12-02T13:25:25.743Z] + ./scripts/push_images.sh 791c98f
+[2026-12-02T13:25:39.846Z] + ./scripts/deploy.sh 791c98f
+[2026-12-02T13:25:49.725Z] rolled: scorer critic orchestrator ideation profile ui kb analyst gateway verdict agentops validators tools 
+[2026-12-02T13:26:44.004Z] deployment "agentops" successfully rolled out
+[2026-12-02T13:26:44.004Z] deployment "analyst" successfully rolled out
+[2026-12-02T13:26:44.004Z] deployment "critic" successfully rolled out
+[2026-12-02T13:26:48.579Z] deployment "gateway" successfully rolled out
+[2026-12-02T13:26:48.829Z] deployment "ideation" successfully rolled out
+[2026-12-02T13:26:49.080Z] deployment "kb" successfully rolled out
+[2026-12-02T13:26:49.080Z] deployment "orchestrator" successfully rolled out
+[2026-12-02T13:26:49.331Z] deployment "profile" successfully rolled out
+[2026-12-02T13:26:49.331Z] deployment "redis" successfully rolled out
+[2026-12-02T13:26:49.581Z] deployment "scorer" successfully rolled out
+[2026-12-02T13:26:49.581Z] deployment "tools" successfully rolled out
+[2026-12-02T13:26:49.832Z] deployment "ui" successfully rolled out
+[2026-12-02T13:26:49.832Z] deployment "validators" successfully rolled out
+[2026-12-02T13:26:50.082Z] deployment "verdict" successfully rolled out
+[2026-12-02T13:26:50.508Z] + python3 scripts/smoke_test.py
+[2026-12-02T13:26:50.759Z] ok   gateway /ready -> 200
+[2026-12-02T13:26:51.310Z] ok   register -> 201
+[2026-12-02T13:26:51.310Z] ok   no token -> 401
+[2026-12-02T13:26:51.310Z] ok   save profile -> 200
+[2026-12-02T13:26:51.561Z] ok   validate -> 202
+[2026-12-02T13:28:27.800Z] FAIL run finished -> running None
+[2026-12-02T13:28:28.134Z] Deploy or smoke test failed: rolling back
+[2026-12-02T13:28:28.409Z] + ./scripts/rollback.sh
+[2026-12-02T13:28:28.960Z] deployment.apps/scorer rolled back
+[2026-12-02T13:28:29.871Z] deployment.apps/critic rolled back
+[2026-12-02T13:28:30.122Z] deployment.apps/orchestrator rolled back
+[2026-12-02T13:28:31.033Z] deployment.apps/ideation rolled back
+[2026-12-02T13:28:31.033Z] deployment.apps/profile rolled back
+[2026-12-02T13:28:31.033Z] deployment.apps/ui rolled back
+[2026-12-02T13:28:31.284Z] deployment.apps/kb rolled back
+[2026-12-02T13:28:31.534Z] deployment.apps/analyst rolled back
+[2026-12-02T13:28:31.535Z] deployment.apps/gateway rolled back
+[2026-12-02T13:28:31.786Z] deployment.apps/verdict rolled back
+[2026-12-02T13:28:32.036Z] deployment.apps/agentops rolled back
+[2026-12-02T13:28:32.036Z] deployment.apps/validators rolled back
+[2026-12-02T13:28:32.287Z] deployment.apps/tools rolled back
+[2026-12-02T13:28:44.638Z] deployment "scorer" successfully rolled out
+[2026-12-02T13:28:44.638Z] deployment "critic" successfully rolled out
+[2026-12-02T13:28:46.234Z] deployment "orchestrator" successfully rolled out
+[2026-12-02T13:28:46.234Z] deployment "ideation" successfully rolled out
+[2026-12-02T13:28:50.611Z] deployment "profile" successfully rolled out
+[2026-12-02T13:28:50.611Z] deployment "ui" successfully rolled out
+[2026-12-02T13:28:55.805Z] deployment "kb" successfully rolled out
+[2026-12-02T13:28:55.805Z] deployment "analyst" successfully rolled out
+[2026-12-02T13:28:57.399Z] deployment "gateway" successfully rolled out
+[2026-12-02T13:28:57.399Z] deployment "verdict" successfully rolled out
+[2026-12-02T13:28:57.399Z] deployment "agentops" successfully rolled out
+[2026-12-02T13:28:57.399Z] deployment "validators" successfully rolled out
+[2026-12-02T13:28:57.399Z] deployment "tools" successfully rolled out
+Finished: FAILURE

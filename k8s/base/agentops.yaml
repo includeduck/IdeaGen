@@ -7,8 +7,7 @@ spec:
   replicas: 1
   revisionHistoryLimit: 5
   strategy:
-    type: RollingUpdate
-    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+    type: Recreate   # one RWO trace volume
   selector:
     matchLabels: { app: agentops }
   template:
@@ -19,12 +18,12 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: agentops
-          image: ideagen-registry:5050/stub:dev
+          image: ideagen-registry:5050/agentops:dev
           ports: [{ name: http, containerPort: 8000 }]
           envFrom:
             - configMapRef: { name: app-config }
           env:
-            - { name: SERVICE_NAME, value: agentops }
+            - { name: TRACES_DIR, value: /traces }
           readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3, failureThreshold: 3 }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 3, failureThreshold: 3 }
           lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }  # keep serving while endpoints update
@@ -34,8 +33,10 @@ spec:
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
+            - { name: traces, mountPath: /traces }
       volumes:
         - { name: tmp, emptyDir: {} }
+        - { name: traces, persistentVolumeClaim: { claimName: agentops-traces } }
 ---
 apiVersion: v1
 kind: Service
@@ -45,3 +46,12 @@ metadata:
 spec:
   selector: { app: agentops }
   ports: [{ name: http, port: 8000, targetPort: http }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agentops-traces
+  labels: { app: agentops }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }

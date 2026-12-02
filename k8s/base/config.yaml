@@ -21,3 +21,6 @@ data:
   HOSTED_MODEL_NAME: baidu/ernie-5.5-flash-preview:free
   HOSTED_MODEL_FALLBACKS: nvidia/nemotron-3.5-lightning:free,recursive/flint-v1.0:free
   HOSTED_MODEL_MAX_TOKENS: "2000"
+  VALIDATORS_URL: http://validators:8000
+  RUN_MAX_LLM_CALLS: "40"
+  RUN_MAX_TOKENS: "120000"

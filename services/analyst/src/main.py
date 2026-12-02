@@ -73,13 +73,33 @@ def rebuild() -> dict[str, Any]:
     return {"cards": len(cards), "niches": len(built), "built_at": _state["built_at"]}
 
 
+RETRY_FIRST_S = float(os.environ.get("ANALYST_RETRY_FIRST_S", "5"))
+RETRY_MAX_S = float(os.environ.get("ANALYST_RETRY_MAX_S", "60"))
+
+
+def build_until_ready(stop: threading.Event) -> None:
+    """Keep trying to build the niches until it works, so a cold start never leaves M7 stuck
+    unready. After a Docker or cluster restart Postgres may come up after this pod, and the KB
+    may still be empty until ingestion runs. Waits 5 s, 10 s, 20 s ... up to 60 s between tries."""
+    wait = RETRY_FIRST_S
+    while not stop.is_set():
+        try:
+            result = rebuild()
+            if result["niches"]:
+                return
+            _state["error"] = "knowledge base has no cards yet"
+        except Exception as exc:  # Postgres not up, KB not migrated yet, ...
+            _state["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        stop.wait(wait)
+        wait = min(wait * 2, RETRY_MAX_S)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    try:
-        rebuild()
-    except Exception as exc:  # KB empty or not migrated yet: /ready says so, /rebuild retries
-        _state["error"] = f"{type(exc).__name__}: {exc}"[:300]
+    stop = threading.Event()
+    threading.Thread(target=build_until_ready, args=(stop,), daemon=True, name="niches").start()
     yield
+    stop.set()
 
 
 app = FastAPI(title="IdeaGen M7 Niche and Trend Analyst", version="0.4.0", lifespan=lifespan)
@@ -96,7 +116,7 @@ def health() -> Health:
 
 @app.get("/ready")
 def ready(response: Response) -> Ready:
-    ok = bool(_state["niches"])
+    ok = bool(_state["niches"])  # false while build_until_ready is still trying (see "error")
     if not ok:
         response.status_code = 503
     return Ready(ready=ok, checks={"niches_built": ok})
@@ -109,7 +129,11 @@ def post_rebuild() -> dict[str, Any]:
 
 @app.get("/niches")
 def get_niches() -> dict[str, Any]:
-    return {"built_at": _state["built_at"], "niches": [_summary(n) for n in _state["niches"]]}
+    return {
+        "built_at": _state["built_at"],
+        "error": _state["error"],  # why the last build attempt failed, while still retrying
+        "niches": [_summary(n) for n in _state["niches"]],
+    }
 
 
 @app.get("/niches/{niche_id}")

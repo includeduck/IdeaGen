@@ -49,6 +49,11 @@ pipeline {
         }
       }
     }
-    success { echo "Deployed ${env.TAG}" }
+    success {
+      echo "Deployed ${env.TAG}"
+      // Housekeeping: drop old image tags, unused node images and stale build cache so Docker's
+      // disk stops growing with every build. Keeps what runs, the last 3 commits and the registry.
+      sh './scripts/cleanup_images.sh || true'
+    }
   }
 }

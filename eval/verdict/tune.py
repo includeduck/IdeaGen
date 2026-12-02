@@ -4,9 +4,13 @@ search over the thresholds (T_go, T_no, floor) for the setting that agrees best 
     python eval/verdict/tune.py              # matrix now, best thresholds, matrix after
     python eval/verdict/tune.py --write      # also write them to config/verdict.yaml (version+1)
 
-Runs the M11 engine in-process (no services needed). Weights are not searched: with ~30 labels
-there are far too few to fit 18 weights without over-fitting. A change is only worth making
-when it is clearly better (accuracy +0.05 or more); ties keep the current values.
+Runs the M11 engine in-process on the frozen requests (requests.jsonl, from run_cases.py), so it
+needs no services and no model calls. Weights are not searched: with ~30 labels there are far too
+few to fit 18 weights without over-fitting.
+
+Objective (guide 10.3): calling GO where a person said NO-GO is worse than missing a good idea,
+so each such error costs GO_ON_NOGO_PENALTY on top of accuracy. A change is only worth making
+when the objective improves by at least MIN_GAIN; ties keep the current values.
 """
 
 from __future__ import annotations
@@ -34,6 +38,7 @@ labelled, load, to_request = cases_mod.labelled, cases_mod.load, cases_mod.to_re
 CONFIG = ROOT / "config" / "verdict.yaml"
 SET = Path(__file__).resolve().parent / "labelled_set.yaml"
 MIN_GAIN = 0.05
+GO_ON_NOGO_PENALTY = 0.1  # per GO-on-NO-GO error, in accuracy points
 
 
 def frange(a: float, b: float, step: float) -> list[float]:
@@ -48,13 +53,19 @@ def main() -> int:
     config = load_verdict_config(str(CONFIG))
     cases = labelled(load(SET))
     if not cases:
-        print(f"no labelled cases in {SET.name} yet: label some first (label: GO | PIVOT | ...)")
+        print(
+            f"no case in {SET.name} is both labelled and run: label it (GO | PIVOT | ...) "
+            "and run it (run_cases.py run) first"
+        )
         return 1
     reqs = [(c["label"], to_request(c)) for c in cases]
 
     def evaluate(th: Thresholds) -> dict:
         cfg = config.model_copy(update={"thresholds": th})
         return confusion([(h, decide(r, cfg).verdict.value) for h, r in reqs])
+
+    def objective(c: dict) -> tuple[float, float]:
+        return ((c["accuracy"] or 0) - GO_ON_NOGO_PENALTY * c["go_on_nogo"], c["macro_f1"] or 0)
 
     now = evaluate(config.thresholds)
     print(f"current thresholds {config.thresholds.model_dump()}\n{format_matrix(now)}\n")
@@ -67,11 +78,11 @@ def main() -> int:
             for floor in frange(1.0, 2.5, 0.5):
                 th = Thresholds(T_go=t_go, T_no=t_no, floor=floor)
                 c = evaluate(th)
-                if (c["accuracy"], c["macro_f1"] or 0) > (best["accuracy"], best["macro_f1"] or 0):
+                if objective(c) > objective(best):
                     best_th, best = th, c
 
-    gain = (best["accuracy"] or 0) - (now["accuracy"] or 0)
-    print(f"best thresholds {best_th.model_dump()} (accuracy {gain:+.3f})\n{format_matrix(best)}")
+    gain = objective(best)[0] - objective(now)[0]
+    print(f"best thresholds {best_th.model_dump()} (objective {gain:+.3f})\n{format_matrix(best)}")
     if gain < MIN_GAIN:
         print(f"\ngain below {MIN_GAIN}: keep the current thresholds")
         return 0

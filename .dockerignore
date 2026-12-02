@@ -21,3 +21,4 @@ eval
 !eval/retrieval/queries.yaml
 !eval/retrieval/baseline.json
 !eval/verdict/labelled_set.yaml
+!eval/verdict/requests.jsonl

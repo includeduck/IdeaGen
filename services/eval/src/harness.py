@@ -94,8 +94,9 @@ def retrieval(http: Any) -> dict[str, Any]:
 
 def verdict_set(http: Any) -> dict[str, Any]:
     all_cases = vc.load(DATA / "verdict/labelled_set.yaml")
+    run_cases = [c for c in all_cases if "request" in c]  # frozen by run_cases.py
     predicted: dict[str, str] = {}
-    for c in all_cases:
+    for c in run_cases:
         r = http.post(
             f"{VERDICT_URL}/verdict", json=vc.to_request(c).model_dump(mode="json"), timeout=T
         )
@@ -110,6 +111,7 @@ def verdict_set(http: Any) -> dict[str, Any]:
         dist[v] = dist.get(v, 0) + 1
     return {
         "cases": len(all_cases),
+        "run": len(run_cases),
         "labelled": conf["n"],
         "confusion": conf,
         "predicted": predicted,
@@ -247,7 +249,8 @@ def summary(r: dict[str, Any]) -> str:
     v = r["verdict"]
     if "confusion" in v:
         lines.append(
-            f"verdict    {v['cases']} cases, {v['labelled']} labelled; {v['distribution']}"
+            f"verdict    {v['cases']} cases, {v.get('run', 0)} run, {v['labelled']} labelled; "
+            f"{v['distribution']}"
         )
         lines.append(vc.format_matrix(v["confusion"]))
         if v["note"]:

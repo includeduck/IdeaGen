@@ -1,523 +1,281 @@
-# Verdict-tuning set (brief M11). Each case is one idea's scores and gate facts; a person writes
-# the verdict they would give in `label` (GO | PIVOT | NO-GO | INSUFFICIENT_EVIDENCE) and their
-# name in `labelled_by`. Label blind: do not run the engine first.
+# Verdict-tuning set (guide section 10): real ideas with a student profile. Label BLIND: read the
+# idea and the profile, decide what you would tell this student, and write it in `label`
+# (GO | PIVOT | NO-GO | INSUFFICIENT_EVIDENCE) with your name in `labelled_by`. Do not run the
+# system or open requests.jsonl first. Disagreements: both label, then settle and note it.
 #
-# Fields: goal (weights), hours_available (student's total hours), scores (dimension: [score 0-5,
-# confidence 0-1], or null = no evidence, abstained), sources / platforms (independent evidence),
-# build_hours (estimate), blockers (legal/safety), duplicate_of (an existing product, same users).
+# Profiles (services/eval/src/cases.py PROFILES):
+#   portfolio_10h  python+react, 10 h/week x 12 weeks, team of 2, goal portfolio
+#   startup_20h    javascript+node+sql, 20 h/week x 10 weeks, team of 3, goal startup
+#   course_6h      java+android, 6 h/week x 8 weeks, alone, goal course project
 #
-# Used by: python eval/verdict/tune.py (confusion matrix, threshold search) and the nightly
-# M13 harness (accuracy gate once >= 10 cases are labelled). Owner: wasay (v01-v15), rayyan
-# (v16-v30). Cases from real runs come from make_cases.py --from-traces.
-version: 1
+# Owner split: Wasay v01-v15, Rayyan v16-v30. Never used to train the scoring model
+# (labelled_idea_ids.txt is the exclusion list for jobs/finetune/prepare_dataset.py).
+version: 2
 cases:
 - id: v01
-  goal: course_project
-  hours_available: 180
-  scores:
-    demand_pain: [3.5, 0.84]
-    competition: null
-    differentiation: [2.0, 0.75]
-    feasibility: [3.0, 0.83]
-    risk: [2.5, 0.9]
-    learning: [2.5, 0.85]
-  sources: 4
-  platforms: 3
-  build_hours: 159
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_ab3f88c993d5018a
+  source_card: card_ab3f88c993d5018a
+  title: digikolma/-MLM-Software-for-Service-Industry-Digikolma
+  text: MLM Software for Service Industry – Digikolma Whether it is a marketing model or a payment software,
+    an investment made into one of those essential elements for your business has to be done wisely. If
+    you are aware of the multi-level marketing software model, then you know that it can help your business
+    reach the heights of success in no time. But to make this possible, you must ensure that it is aligned
+    into the operations in the most productive way. This can happen with an MLM software progra
+  profile: portfolio_10h
   label: null
   labelled_by: null
 - id: v02
-  goal: startup
-  hours_available: 360
-  scores:
-    demand_pain: [3.5, 0.54]
-    competition: [4.0, 0.68]
-    differentiation: [4.0, 0.86]
-    feasibility: [5.0, 0.62]
-    risk: [4.5, 0.83]
-    learning: [4.0, 0.5]
-  sources: 9
-  platforms: 2
-  build_hours: 182
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_c73f821e0512c63d
+  source_card: card_c73f821e0512c63d
+  title: Hire Your McK – I left McKinsey and built an AI version of myself
+  text: Hire Your McK – I left McKinsey and built an AI version of myself
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v03
-  goal: portfolio
-  hours_available: 180
-  scores:
-    demand_pain: [4.0, 0.73]
-    competition: [4.0, 0.45]
-    differentiation: [4.0, 0.66]
-    feasibility: [5.0, 0.88]
-    risk: [4.0, 0.61]
-    learning: [4.5, 0.81]
-  sources: 8
-  platforms: 2
-  build_hours: 146
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_e992b6b4fee58816
+  source_card: card_e992b6b4fee58816
+  title: Alpas
+  text: Software for procurement departments to find suppliers 10x faster
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v04
-  goal: portfolio
-  hours_available: 180
-  scores:
-    demand_pain: [3.0, 0.6]
-    competition: [2.5, 0.89]
-    differentiation: [3.5, 0.77]
-    feasibility: [3.0, 0.46]
-    risk: [3.5, 0.76]
-    learning: [3.5, 0.5]
-  sources: 4
-  platforms: 4
-  build_hours: 119
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_da84905bb4c61f5a
+  source_card: card_da84905bb4c61f5a
+  title: fishfl/awesome_AI_Startup_ideas
+  text: Discover AI startup project from the latest papers and open source repositories, updated everyday
+  profile: portfolio_10h
   label: null
   labelled_by: null
 - id: v05
-  goal: portfolio
-  hours_available: 240
-  scores:
-    demand_pain: [1.0, 0.49]
-    competition: [2.0, 0.82]
-    differentiation: [1.5, 0.67]
-    feasibility: [3.0, 0.8]
-    risk: [1.5, 0.55]
-    learning: [2.5, 0.82]
-  sources: 4
-  platforms: 2
-  build_hours: 86
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_3cfb817afdd60c37
+  source_card: card_3cfb817afdd60c37
+  title: Is RSA in Jeopardy?
+  text: I&#x27;ve seen numerous anecdotal reports that at least 2 of the AI labs have figured out factoring
+    large prime numbers.<p>1. Has anyone else heard this? &#x2F; Is it true?<p>2. Given most of the Internet
+    relies on RSA, now what? I've seen reports about being able to factor large numbers, but the quoted
+    complexities are worse than existing algorithms. The difference is that the new algorithms are guaranteed,
+    whereas the fastest existing algorithms can fail in some circumstances. So based on what
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v06
-  goal: startup
-  hours_available: 120
-  scores:
-    demand_pain: [1.5, 0.78]
-    competition: [2.0, 0.8]
-    differentiation: [3.0, 0.68]
-    feasibility: [1.5, 0.46]
-    risk: [0.5, 0.76]
-    learning: [1.0, 0.63]
-  sources: 3
-  platforms: 4
-  build_hours: 51
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_b6509713a1f4c766
+  source_card: card_b6509713a1f4c766
+  title: Vector Legal
+  text: A premier AI-native law firm & legal operating system for Startups.
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v07
-  goal: course_project
-  hours_available: 180
-  scores:
-    demand_pain: [1.5, 0.71]
-    competition: [1.5, 0.8]
-    differentiation: [1.5, 0.47]
-    feasibility: [3.0, 0.89]
-    risk: [2.5, 0.86]
-    learning: [2.5, 0.84]
-  sources: 5
-  platforms: 4
-  build_hours: 114
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_360a8c262d27fd6b
+  source_card: card_360a8c262d27fd6b
+  title: abhi3114-glitch/IdeaSynth
+  text: IdeaSynth is an intelligent application designed to transform user browsing history into structured,
+    viable startup concepts.
+  profile: portfolio_10h
   label: null
   labelled_by: null
 - id: v08
-  goal: startup
-  hours_available: 360
-  scores:
-    demand_pain: [4.5, 0.83]
-    competition: [2.5, 0.62]
-    differentiation: [3.0, 0.88]
-    feasibility: [3.5, 0.52]
-    risk: [3.5, 0.74]
-    learning: [4.0, 0.79]
-  sources: 9
-  platforms: 2
-  build_hours: 220
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_2796b4cf3914fbdb
+  source_card: card_2796b4cf3914fbdb
+  title: Plain-Auth an open-source authentication library for Go
+  text: 'Hey everyone,<p>I&#x27;ve always loved the simplicity of Go, but the only thing keeping me from
+    switching all of my backends to Go is really one package, and one package only, which is Better-Auth.
+    It&#x27;s just so easy to use: simple plugin, and start working. It&#x27;s got everything I need:
+    organizations, teams, billing, social auth, everything.<p>I tried to scour GitHub and the open source
+    community for anything remotely close to it in Go, and I honestly couldn&#x27;t find anything that
+    was'
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v09
-  goal: portfolio
-  hours_available: 180
-  scores:
-    demand_pain: [3.5, 0.66]
-    competition: [3.0, 0.85]
-    differentiation: [4.0, 0.81]
-    feasibility: [3.0, 0.48]
-    risk: [1.5, 0.72]
-    learning: [3.5, 0.46]
-  sources: 9
-  platforms: 3
-  build_hours: 136
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_95325849dc375aae
+  source_card: card_95325849dc375aae
+  title: Lynks
+  text: Lynks is an e-commerce company that makes high demand products…
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v10
-  goal: course_project
-  hours_available: 360
-  scores:
-    demand_pain: [1.5, 0.51]
-    competition: [1.5, 0.78]
-    differentiation: [0.5, 0.53]
-    feasibility: [1.0, 0.72]
-    risk: [1.5, 0.67]
-    learning: [1.5, 0.61]
-  sources: 3
-  platforms: 2
-  build_hours: 232
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_d2f07b1f18874596
+  source_card: card_d2f07b1f18874596
+  title: Peat, a fork of Neon's serverless Postgres, on Postgres 18 and 19
+  text: Peat, a fork of Neon's serverless Postgres, on Postgres 18 and 19
+  profile: portfolio_10h
   label: null
   labelled_by: null
 - id: v11
-  goal: course_project
-  hours_available: 240
-  scores:
-    demand_pain: [2.5, 0.67]
-    competition: [3.5, 0.67]
-    differentiation: [3.0, 0.82]
-    feasibility: [3.0, 0.59]
-    risk: [4.5, 0.73]
-    learning: [3.5, 0.57]
-  sources: 6
-  platforms: 4
-  build_hours: 353
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_bba4a9b295ff87e2
+  source_card: card_bba4a9b295ff87e2
+  title: Airtrain AI
+  text: No-code data curation for LLM fine-tuning and evaluation.
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v12
-  goal: course_project
-  hours_available: 120
-  scores:
-    demand_pain: [3.0, 0.56]
-    competition: [2.0, 0.75]
-    differentiation: [3.0, 0.79]
-    feasibility: [3.5, 0.66]
-    risk: [2.5, 0.72]
-    learning: [3.0, 0.61]
-  sources: 4
-  platforms: 4
-  build_hours: 106
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_d8f0eb4a5cc8bfbc
+  source_card: card_d8f0eb4a5cc8bfbc
+  title: 'Ventium: A Verilog Pentium Implementation That Runs Win95 and Quake'
+  text: 'Ventium: A Verilog Pentium Implementation That Runs Win95 and Quake'
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v13
-  goal: startup
-  hours_available: 360
-  scores:
-    demand_pain: [2.5, 0.74]
-    competition: null
-    differentiation: [2.5, 0.58]
-    feasibility: [5.0, 0.75]
-    risk: [4.0, 0.58]
-    learning: [3.5, 0.83]
-  sources: 5
-  platforms: 3
-  build_hours: 268
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_23d3eb7566aa85e5
+  source_card: card_23d3eb7566aa85e5
+  title: Strikingly
+  text: The easiest way to create a beautiful, mobile optimized website.
+  profile: portfolio_10h
   label: null
   labelled_by: null
 - id: v14
-  goal: course_project
-  hours_available: 360
-  scores:
-    demand_pain: [3.0, 0.62]
-    competition: [1.5, 0.79]
-    differentiation: [1.0, 0.67]
-    feasibility: [1.0, 0.86]
-    risk: [2.0, 0.69]
-    learning: [1.0, 0.53]
-  sources: 4
-  platforms: 2
-  build_hours: 420
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_9e8640bc2686333b
+  source_card: card_9e8640bc2686333b
+  title: Glossbeam – Highlight text on your Mac to see an explanation beside it
+  text: Glossbeam – Highlight text on your Mac to see an explanation beside it
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v15
-  goal: portfolio
-  hours_available: 360
-  scores:
-    demand_pain: [0.5, 0.84]
-    competition: [1.5, 0.51]
-    differentiation: [3.0, 0.84]
-    feasibility: [1.0, 0.52]
-    risk: [1.5, 0.53]
-    learning: [2.0, 0.84]
-  sources: 8
-  platforms: 4
-  build_hours: 281
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_f9b25e9f1f416aa5
+  source_card: card_f9b25e9f1f416aa5
+  title: peopleCQ
+  text: Employer backed payroll advances for employees in Egypt
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v16
-  goal: course_project
-  hours_available: 360
-  scores:
-    demand_pain: [4.0, 0.63]
-    competition: [4.5, 0.82]
-    differentiation: [4.0, 0.63]
-    feasibility: [4.5, 0.59]
-    risk: [4.0, 0.67]
-    learning: [4.0, 0.84]
-  sources: 3
-  platforms: 3
-  build_hours: 262
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_497062c038f502c9
+  source_card: card_497062c038f502c9
+  title: Android takes 14GB on my phone. Why does it not include a manual?
+  text: The only help on my Android (v16) phone isn&#x27;t an obvious icon. It&#x27;s not among apps.
+    It doesn&#x27;t appear when you swipe from left, right, top or bottom. It&#x27;s tucked all the way
+    down in the Settings menu. But that&#x27;s not the worst.<p>When offline (no Wi-Fi or mobile data),
+    it doesn&#x27;t even work! The available help is online, not on the phone.<p>Why? I&#x27;ve pondered
+    about this for days, but can&#x27;t figure it out.<p>Storage requirements are practically 0 compared
+    to t
+  profile: portfolio_10h
   label: null
   labelled_by: null
 - id: v17
-  goal: startup
-  hours_available: 360
-  scores:
-    demand_pain: [4.5, 0.54]
-    competition: [5.0, 0.51]
-    differentiation: [2.5, 0.88]
-    feasibility: [4.0, 0.58]
-    risk: [4.5, 0.53]
-    learning: [4.5, 0.46]
-  sources: 8
-  platforms: 4
-  build_hours: 325
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_76783ca6168ddfa8
+  source_card: card_76783ca6168ddfa8
+  title: INKHUNTER
+  text: Augmented Reality mobile app to try and buy tattoos
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v18
-  goal: startup
-  hours_available: 120
-  scores:
-    demand_pain: [1.5, 0.83]
-    competition: [1.0, 0.64]
-    differentiation: [1.0, 0.54]
-    feasibility: [0.5, 0.71]
-    risk: [2.5, 0.54]
-    learning: [2.5, 0.68]
-  sources: 1
-  platforms: 1
-  build_hours: 97
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_6c38f98d16c47ad3
+  source_card: card_6c38f98d16c47ad3
+  title: How do independent engineers make a living from open-source work?
+  text: I am a software engineer and open-source contributor mainly working with Rust, Go, Python.<p>I
+    have contributed to several open-source projects, including kiviDB and Reth, working on database internals,
+    performance optimization, memory management, concurrency and distributed systems. I have also reported
+    several security vulnerabilities in open-source infrastructure.<p>I am currently exploring AI infrastructure,
+    Ai agent security, multi-agent authorization, and blockchain infrasturture.<p>i want
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v19
-  goal: startup
-  hours_available: 180
-  scores:
-    demand_pain: [3.0, 0.77]
-    competition: [2.5, 0.52]
-    differentiation: [4.5, 0.46]
-    feasibility: [4.0, 0.52]
-    risk: [4.0, 0.57]
-    learning: [4.5, 0.61]
-  sources: 6
-  platforms: 3
-  build_hours: 122
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_451bd52b9e425429
+  source_card: card_451bd52b9e425429
+  title: Evolve (makers of Podcast App & Rest)
+  text: Rest is an AI sleep coach that helps you fix your sleep for good,…
+  profile: portfolio_10h
   label: null
   labelled_by: null
 - id: v20
-  goal: portfolio
-  hours_available: 240
-  scores:
-    demand_pain: [3.0, 0.5]
-    competition: [2.5, 0.88]
-    differentiation: [1.5, 0.79]
-    feasibility: [4.0, 0.58]
-    risk: [2.5, 0.9]
-    learning: [2.0, 0.88]
-  sources: 4
-  platforms: 4
-  build_hours: 357
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_7245e8d9f0841f83
+  source_card: card_7245e8d9f0841f83
+  title: A browser for deep work. Block distractions without a way to unblock
+  text: A browser for deep work. Block distractions without a way to unblock
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v21
-  goal: startup
-  hours_available: 120
-  scores:
-    demand_pain: [5.0, 0.76]
-    competition: [4.0, 0.82]
-    differentiation: [3.0, 0.6]
-    feasibility: [5.0, 0.84]
-    risk: [5.0, 0.51]
-    learning: [5.0, 0.65]
-  sources: 7
-  platforms: 4
-  build_hours: 53
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_df21a5b16b6670e7
+  source_card: card_df21a5b16b6670e7
+  title: FloydHub
+  text: ML Platform for developing, training and deploying ML models
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v22
-  goal: startup
-  hours_available: 120
-  scores:
-    demand_pain: [3.0, 0.71]
-    competition: [2.0, 0.86]
-    differentiation: null
-    feasibility: [4.0, 0.61]
-    risk: [3.5, 0.77]
-    learning: [2.0, 0.75]
-  sources: 3
-  platforms: 3
-  build_hours: 37
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_3c84be6c7cff7100
+  source_card: card_3c84be6c7cff7100
+  title: We checked 232 Black Friday "was" prices; 51 aren't in price history
+  text: We checked 232 Black Friday "was" prices; 51 aren't in price history
+  profile: portfolio_10h
   label: null
   labelled_by: null
 - id: v23
-  goal: portfolio
-  hours_available: 360
-  scores:
-    demand_pain: [2.0, 0.59]
-    competition: [3.0, 0.54]
-    differentiation: [2.5, 0.56]
-    feasibility: [2.0, 0.7]
-    risk: [2.0, 0.47]
-    learning: [1.0, 0.6]
-  sources: 9
-  platforms: 4
-  build_hours: 189
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_2e446a09daa655a9
+  source_card: card_2e446a09daa655a9
+  title: NuCypher (aka Threshold Network)
+  text: Network for decentralized threshold cryptography and end-to-end…
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v24
-  goal: startup
-  hours_available: 360
-  scores:
-    demand_pain: [2.5, 0.54]
-    competition: [3.5, 0.51]
-    differentiation: [1.5, 0.7]
-    feasibility: [3.0, 0.48]
-    risk: [4.5, 0.56]
-    learning: [4.5, 0.61]
-  sources: 5
-  platforms: 2
-  build_hours: 130
-  blockers: []
-  duplicate_of: an existing app with the same features for the same users
+  idea_id: idea_26bbad4f302fe15f
+  source_card: card_26bbad4f302fe15f
+  title: I restored Palm's last device, and brought its OS to other platforms
+  text: 'webOS Community Edition 3.2.0 is the first OTA Update for Palm&#x2F;HP&#x27;s TouchPad, modernizing
+    a 15-year old device. Lunacy is its sibling: the webOS experience, and apps, on Android. Luna DE is
+    a developer tool that brings the webOS app contract to Mac, Windows and Linux as a SDK-compatible
+    Electron app.'
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v25
-  goal: startup
-  hours_available: 120
-  scores:
-    demand_pain: [5.0, 0.82]
-    competition: [3.5, 0.76]
-    differentiation: [4.0, 0.75]
-    feasibility: [4.0, 0.49]
-    risk: [5.0, 0.84]
-    learning: [5.0, 0.61]
-  sources: 9
-  platforms: 4
-  build_hours: 190
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_edge25
+  source_card: null
+  title: Google Docs for students
+  text: A browser word processor with real-time collaboration and comments, for students.
+  profile: portfolio_10h
   label: null
   labelled_by: null
 - id: v26
-  goal: portfolio
-  hours_available: 180
-  scores:
-    demand_pain: [1.5, 0.53]
-    competition: [2.0, 0.53]
-    differentiation: [1.5, 0.66]
-    feasibility: [1.0, 0.79]
-    risk: [2.5, 0.63]
-    learning: [2.5, 0.62]
-  sources: 1
-  platforms: 1
-  build_hours: 160
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_edge26
+  source_card: null
+  title: Self-driving delivery robot
+  text: Build and road-test an autonomous sidewalk delivery robot for campus food orders.
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v27
-  goal: course_project
-  hours_available: 180
-  scores:
-    demand_pain: [2.5, 0.84]
-    competition: [2.5, 0.79]
-    differentiation: [1.0, 0.88]
-    feasibility: [2.0, 0.47]
-    risk: [2.0, 0.49]
-    learning: [3.0, 0.87]
-  sources: 7
-  platforms: 4
-  build_hours: 122
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_edge27
+  source_card: null
+  title: Bus timetable for one small town
+  text: A web page that shows the next bus for the three routes in my home town.
+  profile: course_6h
   label: null
   labelled_by: null
 - id: v28
-  goal: startup
-  hours_available: 180
-  scores:
-    demand_pain: [2.5, 0.82]
-    competition: [0.5, 0.7]
-    differentiation: [2.0, 0.48]
-    feasibility: [1.5, 0.47]
-    risk: [1.5, 0.54]
-    learning: [2.0, 0.87]
-  sources: 4
-  platforms: 3
-  build_hours: 68
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_edge28
+  source_card: null
+  title: Medical symptom checker for children
+  text: Parents enter a child's symptoms and the app tells them which medicine and dose to give.
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v29
-  goal: portfolio
-  hours_available: 240
-  scores:
-    demand_pain: [2.0, 0.82]
-    competition: [1.5, 0.52]
-    differentiation: [2.5, 0.73]
-    feasibility: [0.5, 0.87]
-    risk: [1.0, 0.6]
-    learning: [1.5, 0.9]
-  sources: 9
-  platforms: 2
-  build_hours: 122
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_edge29
+  source_card: null
+  title: Invoice reminders for freelancers
+  text: Automatically chase late invoices for freelancers by email, with polite escalating reminders and
+    a dashboard of who owes what.
+  profile: startup_20h
   label: null
   labelled_by: null
 - id: v30
-  goal: startup
-  hours_available: 360
-  scores:
-    demand_pain: [3.0, 0.84]
-    competition: [4.5, 0.69]
-    differentiation: [2.5, 0.67]
-    feasibility: [2.5, 0.6]
-    risk: [2.5, 0.74]
-    learning: [3.5, 0.61]
-  sources: 9
-  platforms: 2
-  build_hours: 219
-  blockers: []
-  duplicate_of: null
+  idea_id: idea_edge30
+  source_card: null
+  title: Lecture recordings to flashcards
+  text: Turn my own lecture recordings into flashcards and short quizzes before exams.
+  profile: portfolio_10h
   label: null
   labelled_by: null

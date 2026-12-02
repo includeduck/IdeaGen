@@ -14,7 +14,7 @@ WORKDIR /app
 COPY --from=build /install /usr/local
 COPY services/eval/src/ ./src/
 COPY eval/retrieval/queries.yaml eval/retrieval/baseline.json ./data/retrieval/
-COPY eval/verdict/labelled_set.yaml ./data/verdict/
+COPY eval/verdict/labelled_set.yaml eval/verdict/requests.jsonl ./data/verdict/
 
 USER 10001
 CMD ["python", "-m", "src.harness"]

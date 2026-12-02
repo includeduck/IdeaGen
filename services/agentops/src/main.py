@@ -7,6 +7,7 @@ cost per agent, tokens, latency, fallbacks, errors, blocked injections and cache
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -14,16 +15,17 @@ import threading
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import Body, FastAPI, HTTPException, Query, Response
+from fastapi.responses import HTMLResponse
 from idea_schemas import TraceKind, TraceRecord
 from idea_schemas.api.internal import Health, Ready, RunTrace
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 
 TRACES_DIR = Path(os.environ.get("TRACES_DIR", "/traces"))
 RUN_ID = re.compile(r"^run_[A-Za-z0-9]+$")
 _lock = threading.Lock()
 
-app = FastAPI(title="IdeaGen M13 AgenticOps", version="0.4.0")
+app = FastAPI(title="IdeaGen M13 AgenticOps", version="0.5.0")
 
 STEPS = Counter("agent_steps_total", "Trace records", ["agent", "kind"])
 TOKENS = Counter("agent_tokens_total", "Tokens", ["agent", "direction"])
@@ -143,3 +145,141 @@ def list_runs(limit: Annotated[int, Query(ge=1, le=200)] = 20) -> list[dict[str,
 @app.get("/metrics")
 def metrics() -> Response:
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+# ---------------------------------------------------------------- evaluation reports (nightly Job)
+
+
+def _eval_dir() -> Path:
+    return TRACES_DIR / "eval"
+
+
+@app.post("/eval/reports", status_code=201)
+def post_eval_report(report: Annotated[dict[str, Any], Body()]) -> dict[str, str]:
+    """Stored by the nightly harness (services/eval); one JSON file per run."""
+    ts = str(report.get("ts", ""))
+    name = re.sub(r"[^0-9T]", "", ts)[:15]
+    if not name:
+        raise HTTPException(status_code=422, detail="report needs a ts")
+    d = _eval_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{name}.json").write_text(json.dumps(report), encoding="utf-8")
+    EVAL_OK.set(1 if report.get("ok") else 0)
+    return {"stored": name}
+
+
+def eval_reports(limit: int) -> list[dict[str, Any]]:
+    d = _eval_dir()
+    if not d.exists():
+        return []
+    files = sorted(d.glob("*.json"), reverse=True)[:limit]
+    return [json.loads(f.read_text("utf-8")) for f in files]
+
+
+@app.get("/eval/reports")
+def get_eval_reports(limit: Annotated[int, Query(ge=1, le=100)] = 10) -> list[dict[str, Any]]:
+    """Newest first."""
+    return eval_reports(limit)
+
+
+EVAL_OK = Gauge("eval_last_ok", "1 if the last nightly evaluation passed")
+
+
+def _esc(x: Any) -> str:
+    return html.escape(str(x))
+
+
+def _badge(ok: Any) -> str:
+    return '<b class="ok">PASS</b>' if ok else '<b class="bad">FAIL</b>'
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard() -> str:
+    """Operator page: latest evaluation, its history, and recent runs. No scripts, no CDN."""
+    reports = eval_reports(30)
+    runs = list_runs(20)
+    parts = [
+        "<!doctype html><meta charset=utf-8><title>IdeaGen ops</title><style>"
+        "body{font:14px system-ui;margin:24px;max-width:1100px;color:#222}"
+        "table{border-collapse:collapse;margin:8px 0 20px}td,th{border:1px solid #ccc;"
+        "padding:3px 8px;text-align:right}th{background:#f4f4f4}td:first-child{text-align:left}"
+        ".ok{color:#17702f}.bad{color:#b3261e}.warn{color:#8a5a00}</style>",
+        "<h1>IdeaGen operations</h1>",
+    ]
+    if not reports:
+        parts.append(
+            "<p>No evaluation has run yet (nightly Jenkins, or scripts/check_eval.sh).</p>"
+        )
+    else:
+        r = reports[0]
+        parts.append(f"<h2>Latest evaluation {_esc(r.get('ts'))} {_badge(r.get('ok'))}</h2>")
+        ret, ver, rep = r.get("retrieval", {}), r.get("verdict", {}), r.get("replay", {})
+        if "metrics" in ret:
+            parts.append(
+                "<h3>Retrieval " + _badge(ret.get("ok")) + "</h3><table><tr><th>metric</th>"
+                "<th>now</th><th>baseline</th></tr>"
+                + "".join(
+                    f"<tr><td>{_esc(k)}</td><td>{_esc(v)}</td>"
+                    f"<td>{_esc(ret.get('baseline', {}).get(k))}</td></tr>"
+                    for k, v in ret["metrics"].items()
+                )
+                + "</table>"
+            )
+        if "confusion" in ver:
+            c = ver["confusion"]
+            labels = list(c["matrix"])
+            parts.append(
+                f"<h3>Verdict vs human labels {_badge(ver.get('ok'))}</h3>"
+                f"<p>{_esc(ver['labelled'])} of {_esc(ver['cases'])} cases labelled; accuracy "
+                f"{_esc(c['accuracy'])}, macro-F1 {_esc(c['macro_f1'])}. "
+                f"{_esc(ver.get('note') or '')}</p><table><tr><th>human (rows) / engine</th>"
+                + "".join(f"<th>{_esc(x)}</th>" for x in labels)
+                + "</tr>"
+                + "".join(
+                    f"<tr><td>{_esc(h)}</td>"
+                    + "".join(f"<td>{c['matrix'][h][e]}</td>" for e in labels)
+                    + "</tr>"
+                    for h in labels
+                )
+                + "</table>"
+            )
+        if "replayed" in rep:
+            parts.append(
+                f"<h3>Replay {_badge(rep.get('ok'))}</h3><p>{_esc(rep['replayed'])} recorded "
+                f"decisions re-run; {len(rep.get('mismatches', []))} differ.</p>"
+            )
+        warns = r.get("drift", {}).get("warnings", [])
+        parts.append(
+            "<h3>Drift</h3>"
+            + (
+                "<ul>" + "".join(f'<li class="warn">{_esc(w)}</li>' for w in warns) + "</ul>"
+                if warns
+                else "<p>No drift warnings.</p>"
+            )
+        )
+        parts.append(
+            "<h2>History</h2><table><tr><th>when</th><th>result</th><th>recall@5</th>"
+            "<th>MRR@10</th><th>verdict accuracy</th><th>labelled</th><th>replay diffs</th></tr>"
+            + "".join(
+                f"<tr><td>{_esc(x.get('ts'))}</td><td>{_badge(x.get('ok'))}</td>"
+                f"<td>{_esc(x.get('retrieval', {}).get('metrics', {}).get('recall@5'))}</td>"
+                f"<td>{_esc(x.get('retrieval', {}).get('metrics', {}).get('mrr@10'))}</td>"
+                f"<td>{_esc(x.get('verdict', {}).get('confusion', {}).get('accuracy'))}</td>"
+                f"<td>{_esc(x.get('verdict', {}).get('labelled'))}</td>"
+                f"<td>{len(x.get('replay', {}).get('mismatches', []))}</td></tr>"
+                for x in reports
+            )
+            + "</table>"
+        )
+    parts.append(
+        "<h2>Recent runs</h2><table><tr><th>run</th><th>steps</th><th>model calls</th>"
+        "<th>tokens</th><th>cost USD</th><th>fallbacks</th><th>errors</th><th>last step</th></tr>"
+        + "".join(
+            f"<tr><td>{_esc(x['run_id'])}</td><td>{x['steps']}</td><td>{x['llm_calls']}</td>"
+            f"<td>{x['tokens']}</td><td>{x['cost_usd']}</td><td>{x['fallbacks']}</td>"
+            f"<td>{x['errors']}</td><td>{_esc(x['last_ts'])}</td></tr>"
+            for x in runs
+        )
+        + "</table>"
+    )
+    return "".join(parts)

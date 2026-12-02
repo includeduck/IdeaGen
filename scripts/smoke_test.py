@@ -18,7 +18,8 @@ import urllib.request
 from typing import Any
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8081/api").rstrip("/")
-TIMEOUT_S = float(os.environ.get("SMOKE_TIMEOUT_S", "90"))
+# a real Validate run makes ~12 paced model calls (and retries when the free tier is busy)
+TIMEOUT_S = float(os.environ.get("SMOKE_TIMEOUT_S", "600"))
 
 
 def call(method: str, path: str, body: Any = None, token: str | None = None) -> tuple[int, Any]:

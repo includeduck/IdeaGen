@@ -236,6 +236,7 @@ def test_human_review_export_import_marks_only_explicit_review(tmp_path: Path) -
     with review_path.open("r", encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
         headers = reader.fieldnames
+        assert headers is not None
         review = next(reader)
     review.update(
         {

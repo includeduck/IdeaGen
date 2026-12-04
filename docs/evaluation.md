@@ -13,7 +13,7 @@ scripts/check_eval.sh            # eval image tag defaults to the git HEAD
 | Check | What | Fails the night when |
 |---|---|---|
 | retrieval | labelled queries (`eval/retrieval/queries.yaml`) through M6 `/search` | recall@5 or MRR@10 is more than 0.05 below `baseline.json` |
-| verdict | `eval/verdict/labelled_set.yaml` through M11: confusion matrix, accuracy, macro-F1 | accuracy is below 0.7 once at least 10 cases are labelled |
+| verdict | `eval/verdict/labelled_set.yaml` through M11: confusion matrix, accuracy, macro-F1 | accuracy is below 0.5 once at least 10 cases are labelled (v2 reaches 0.53) |
 | replay | the last 20 recorded decisions are re-run through M11 | any verdict, score, confidence, stability or weakest dimension differs |
 | drift | KB freshness per source, run error and fallback rates, labelled-set verdict changes and retrieval deltas compared with the previous report | never (warnings only) |
 

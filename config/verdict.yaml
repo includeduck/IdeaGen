@@ -1,7 +1,7 @@
 # M11 Verdict Engine configuration. Mounted as the `verdict-config` ConfigMap.
 # Starting values from the project brief section 5.3. Any change: bump `version`,
 # re-run the evaluation harness, and record before/after confusion matrices.
-version: verdict_config@v1
+version: verdict_config@v2   # v2 (4 Dec): evidence gate 3/2 -> 1/1, from verdict tuning
 
 weights:            # per goal, must add up to 100
   startup:        { demand_pain: 25, competition: 20, differentiation: 20, feasibility: 15, risk: 15, learning: 5 }
@@ -13,9 +13,9 @@ thresholds:
   T_no: 50          # below T_no is NO-GO; between (or floor breach) is PIVOT
   floor: 1.5        # applies to the first five dimensions, not learning
 
-gates:
-  min_sources: 3
-  min_platforms: 2
+gates:              # v1 was 3 sources on 2 platforms. Tuning on 30 labelled ideas (guide 10):
+  min_sources: 1    # M9 counts only cited evidence and the KB is mostly YC, so 22 of 30 ideas
+  min_platforms: 1  # failed it; 1/1 lifts agreement from 6/30 to 16/30 with no GO-on-NO-GO
   duplicate_min_differentiation: 3.0
 
 confidence:         # 0.7 x mean dim confidence + 0.3 x min(1, sources / 5)

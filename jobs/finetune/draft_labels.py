@@ -151,7 +151,10 @@ def validate_candidate(
             raise ValueError(f"evidence ID is absent from snapshot: {evidence.evidence_id}")
         if (
             evidence.card_id != raw["card_id"]
-            or evidence.quote != raw["quote"]
+            # M6 search returns quotes cut at QUOTE_CHARS (400); the snapshot keeps the whole chunk.
+            # A production quote must be the start of the snapshot quote, never edited text.
+            or not evidence.quote
+            or not str(raw["quote"]).startswith(evidence.quote)
             or evidence.source.value != raw["source"]
             or str(evidence.url).rstrip("/") != str(raw["url"]).rstrip("/")
         ):
@@ -198,6 +201,51 @@ def build_messages(request: ScoreRequest, rubric: Rubric) -> list[dict[str, str]
         f"FEATURES (computed from the knowledge base): {features}\n\nEVIDENCE:\n{evidence}"
     )
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def _draft_one(
+    http: httpx.Client, tools_url: str, messages: list[dict[str, str]], allowed_ids: set[str]
+) -> tuple[dict[str, Any], LLMResponse] | str:
+    """One validated draft, as M10 does it: ask; if the reply is invalid, ask again with the error
+    spelled out; if still invalid, ask the next model of M5's chain (excluding the one that failed).
+    Returns (fields, response), or a reason when no valid label came back. An invalid reply is
+    only ever retried or skipped, never repaired or kept."""
+    convo = list(messages)
+    exclude: list[str] = []
+    why = ""
+    for attempt in range(3):
+        call = LLMRequest(
+            messages=convo if attempt < 2 else messages,
+            temperature=0,
+            json_mode=True,
+            exclude_models=exclude,
+        )
+        response = http.post(f"{tools_url.rstrip('/')}/llm/chat", json=call.model_dump(mode="json"))
+        response.raise_for_status()
+        result = LLMResponse.model_validate(response.json())
+        if not result.ok:
+            statuses = [a.status for a in result.attempts]
+            return f"{why}; M5 could not answer: {statuses}" if why else f"M5: {statuses}"
+        try:
+            fields = parse_score_response(result.content, allowed_ids)
+            if not str(fields["reason"]).strip():
+                raise ValueError("empty reason")
+            return fields, result
+        except ValueError as exc:
+            why = f"{result.model}: {exc}"
+            if attempt == 0:
+                convo = [
+                    *messages,
+                    {"role": "assistant", "content": result.content[:2000]},
+                    {
+                        "role": "user",
+                        "content": f"That reply was rejected: {exc}. Reply again with one valid "
+                        "JSON object only, citing only the given ids.",
+                    },
+                ]
+            elif result.model:
+                exclude = [result.model]
+    return why
 
 
 def _read_completed(path: Path, manifest_path: Path, *, resume: bool) -> dict[str, str]:
@@ -269,29 +317,30 @@ def draft(
         with (
             output_path.open("a", encoding="utf-8", newline="\n") as out,
             manifest_path.open("a", encoding="utf-8", newline="\n") as audit,
+            output_path.with_suffix(".skipped.jsonl").open(
+                "w", encoding="utf-8", newline="\n"
+            ) as skip_log,
         ):
             for candidate, candidate_hash in candidates:
                 request = candidate.request
                 rubric = rubrics[request.dimension]
                 messages = build_messages(request, rubric)
-                call = LLMRequest(messages=messages, temperature=0, json_mode=True)
-                response = http.post(
-                    f"{tools_url.rstrip('/')}/llm/chat", json=call.model_dump(mode="json")
-                )
-                response.raise_for_status()
-                result = LLMResponse.model_validate(response.json())
-                if not result.ok:
-                    statuses = [attempt.status for attempt in result.attempts]
-                    raise RuntimeError(
-                        f"M5 could not draft {candidate.idea_id}/{request.dimension.value}; "
-                        f"attempt statuses={statuses}"
-                    )
                 allowed_ids = {item.evidence_id for item in request.evidence}
-                fields = parse_score_response(result.content, allowed_ids)
-                if not fields["reason"].strip():
-                    raise ValueError(
-                        f"empty label reason for {candidate.idea_id}/{request.dimension.value}"
+                drafted = _draft_one(http, tools_url, messages, allowed_ids)
+                if isinstance(drafted, str):  # still invalid after retry and next model: skip
+                    skip_log.write(
+                        json.dumps(
+                            {
+                                "idea_id": candidate.idea_id,
+                                "dimension": request.dimension.value,
+                                "why": drafted,
+                            }
+                        )
+                        + "\n"
                     )
+                    skip_log.flush()
+                    continue
+                fields, result = drafted
                 example = TrainingExample(
                     idea_id=candidate.idea_id,
                     dimension=request.dimension,

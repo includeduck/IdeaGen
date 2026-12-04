@@ -258,3 +258,85 @@ def test_human_review_export_import_marks_only_explicit_review(tmp_path: Path) -
     assert count == 1
     assert reviewed.hand_checked is True
     assert reviewed.labelled_by == "Human Reviewer"
+
+
+def _with_quote(quote: str) -> Candidate:
+    c = candidate()
+    ev = c.request.evidence[0].model_copy(update={"quote": quote})
+    return c.model_copy(update={"request": c.request.model_copy(update={"evidence": [ev]})})
+
+
+def test_quote_cut_short_by_search_is_accepted_but_edited_quote_is_not(
+    snapshots: tuple[Path, Path],
+) -> None:
+    """M6 search returns quotes cut at 400 characters; the snapshot keeps the whole chunk."""
+    cards_path, chunks_path = snapshots
+    cards, chunks, _, _ = load_snapshot(cards_path, chunks_path)
+    rubrics = load_rubrics(Path("rubrics"))
+    full = str(CHUNK["quote"])
+    validate_candidate(_with_quote(full[:20]), cards=cards, chunks=chunks, rubrics=rubrics)
+    for bad in (full[:20] + "X", "", "Edited " + full):
+        with pytest.raises(ValueError, match="differs from snapshot"):
+            validate_candidate(_with_quote(bad), cards=cards, chunks=chunks, rubrics=rubrics)
+
+
+def _run_with(
+    snapshots: tuple[Path, Path], tmp_path: Path, replies: list[dict[str, object]]
+) -> tuple[int, list[dict[str, object]], Path]:
+    cards_path, chunks_path = snapshots
+    cards, chunks, cards_hash, chunks_hash = load_snapshot(cards_path, chunks_path)
+    request_file = tmp_path / "candidates.jsonl"
+    request_file.write_text(candidate().model_dump_json() + "\n", encoding="utf-8")
+    sent: list[dict[str, object]] = []
+    it = iter(replies)
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json=next(it), request=request)
+
+    output = tmp_path / "drafted.jsonl"
+    drafted = draft(
+        request_file,
+        output,
+        manifest_path=tmp_path / "drafted.manifest.jsonl",
+        cards=cards,
+        chunks=chunks,
+        cards_sha256=cards_hash,
+        chunks_sha256=chunks_hash,
+        rubrics=load_rubrics(Path("rubrics")),
+        tools_url="http://m5.test",
+        resume=False,
+        client=httpx.Client(transport=httpx.MockTransport(respond)),
+    )
+    return drafted, sent, output
+
+
+GOOD = json.dumps(
+    {"score": 3, "confidence": 0.7, "evidence_ids": ["card_abc123#c0"], "reason": "Cites it."}
+)
+NO_IDS = json.dumps({"score": 3, "confidence": 0.7, "evidence_ids": [], "reason": "No ids."})
+
+
+def test_invalid_twice_then_the_next_model_is_used(
+    snapshots: tuple[Path, Path], tmp_path: Path
+) -> None:
+    replies: list[dict[str, object]] = [
+        {"ok": True, "model": "lite", "content": NO_IDS},
+        {"ok": True, "model": "lite", "content": NO_IDS},
+        {"ok": True, "model": "stronger", "content": GOOD},
+    ]
+    _, sent, output = _run_with(snapshots, tmp_path, replies)
+    assert [s["exclude_models"] for s in sent] == [[], [], ["lite"]]
+    assert "rejected" in str(sent[1]["messages"])  # the retry spells out the error
+    row = TrainingExample.model_validate_json(output.read_text(encoding="utf-8"))
+    assert row.labelled_by == "AI:stronger" and row.hand_checked is False
+
+
+def test_still_invalid_is_skipped_and_logged_not_kept(
+    snapshots: tuple[Path, Path], tmp_path: Path
+) -> None:
+    replies: list[dict[str, object]] = [{"ok": True, "model": "lite", "content": NO_IDS}] * 3
+    _, sent, output = _run_with(snapshots, tmp_path, replies)
+    assert len(sent) == 3 and output.read_text(encoding="utf-8") == ""
+    skipped = output.with_suffix(".skipped.jsonl").read_text(encoding="utf-8")
+    assert "no evidence_ids cited" in skipped

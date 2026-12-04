@@ -85,6 +85,34 @@ def test_only_allow_listed_hosts(monkeypatch: pytest.MonkeyPatch) -> None:
         llm.LLMProxy()
 
 
+def test_google_ai_studio_is_allowed_and_called_like_openrouter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "HOSTED_MODEL_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai"
+    )
+    seen: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": '{"ok": 1}'}}], "usage": {}},
+        )
+
+    async def no_wait(_: float) -> None:
+        return None
+
+    p = llm.LLMProxy(transport=httpx.MockTransport(handler), sleep=no_wait)
+    r = asyncio.run(p.chat(REQ))
+    assert r.ok and r.content == '{"ok": 1}' and r.cost_usd == 0.0
+    assert (
+        str(seen[0].url)
+        == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    )
+    assert seen[0].headers["authorization"].startswith("Bearer ")
+
+
 def test_all_rate_limited_waits_once_then_retries_the_chain() -> None:
     seen: list[dict] = []
     calls = {"n": 0}
@@ -120,4 +148,14 @@ def test_sends_are_spaced_to_respect_the_free_tier_rate() -> None:
         await p.chat(REQ)
 
     asyncio.run(two())
-    assert len(waited) == 1 and 0 < waited[0] <= llm.MIN_INTERVAL_S
+    assert len(waited) == 1 and 0 < waited[0] <= llm.MIN_INTERVAL_S + 1e-6  # float clock noise
+
+
+def test_excluded_models_are_skipped() -> None:
+    seen: list[dict] = []
+    p = proxy({"m/second:free": ok('{"x": 2}')}, seen)
+    r = asyncio.run(p.chat(REQ.model_copy(update={"exclude_models": ["m/primary:free"]})))
+    assert r.ok and r.model == "m/second:free" and [s["model"] for s in seen] == ["m/second:free"]
+    every = ["m/primary:free", "m/second:free", "m/third:free"]
+    r = asyncio.run(proxy({}, seen).chat(REQ.model_copy(update={"exclude_models": every})))
+    assert not r.ok and r.attempts[0].status == "all_excluded"

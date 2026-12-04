@@ -25,19 +25,23 @@ kubectl -n idea-validator port-forward svc/agentops 8099:8000
 # then open http://localhost:8099/dashboard
 ```
 
-## Labelling the verdict set (people, not the model)
+## The verdict-tuning set (guide section 10)
 
-`eval/verdict/labelled_set.yaml` has 30 cases. Wasay labels v01 to v15 and Rayyan labels v16
-to v30. For each case, read the scores, evidence counts and gate facts. Then write the verdict
-you would give in `label` (`GO`, `PIVOT`, `NO-GO` or `INSUFFICIENT_EVIDENCE`) and your name in
-`labelled_by`. Label blind: don't run the engine first.
+`eval/verdict/labelled_set.yaml` has 30 real ideas, each with a student profile: 24 taken from
+KB cards and 6 hand-written edge cases (a clear duplicate, an infeasible build, a thin-evidence
+niche, a risky one). `python eval/verdict/run_cases.py select` made it. It picks KB ideas that are
+not in the M10t training capture and writes `labelled_idea_ids.txt`, the list the fine-tuning
+dataset must exclude.
 
-You can add real decisions from the cluster too:
+**Run once:** `run_cases.py run`, inside the cluster, sends every idea through M9 and freezes its
+VerdictRequest (scores and gate facts) in `eval/verdict/requests.jsonl`. Tuning only changes M11,
+so `tune.py` and the nightly evaluation re-run M11 on these frozen requests: no model calls, and
+the same answer every time.
 
-```
-kubectl -n idea-validator cp $(kubectl -n idea-validator get pod -l app=agentops -o name | cut -d/ -f2):/traces traces
-python eval/verdict/make_cases.py --from-traces traces
-```
+**Label (people, not the model):** Wasay labels v01 to v15 and Rayyan labels v16 to v30. For each
+case, read the idea and its profile and write the verdict you would give this student in `label`
+(`GO`, `PIVOT`, `NO-GO` or `INSUFFICIENT_EVIDENCE`), with your name in `labelled_by`. Label
+blind: don't open `requests.jsonl` or run the system first.
 
 ## Tuning
 
@@ -46,6 +50,8 @@ python eval/verdict/tune.py            # matrix now, best thresholds found, matr
 python eval/verdict/tune.py --write    # write them to config/verdict.yaml and bump its version
 ```
 
-The script searches only `T_go`, `T_no` and `floor`. Thirty labels are too few to fit 18 weights.
-It suggests a change only when accuracy improves by at least 0.05. Paste the before and after
+The script searches only `T_go`, `T_no` and `floor`; thirty labels are too few to fit 18 weights.
+Calling GO where a person said NO-GO is the worst mistake (guide 10.3), so the script reports
+that count on its own, and each one costs 0.1 accuracy points when it compares thresholds. It
+suggests a change only when that score improves by at least 0.05. Paste the before and after
 matrices into the PR that changes `config/verdict.yaml`.

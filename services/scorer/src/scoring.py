@@ -1,13 +1,15 @@
 """M10 scoring: apply a versioned rubric to (idea, evidence, features) and return a
 schema-valid DimensionScore, or abstain. The model never decides the verdict (that is M11).
 
-Providers are tried in order. Today: the hosted model through M5 (the only internet route).
-Day 5 adds the fine-tuned model server in front (LOCAL_MODEL_URL); the hosted model becomes the
-fallback and the trace records ``fallback: true`` when it is used.
+Providers are tried in order (guide 6.2):
+1. the fine-tuned model server (llama.cpp, ``LOCAL_MODEL_URL``; services/modelserver), when set;
+2. the hosted model chain through M5 (the only internet route). If the local model is down or
+   answers invalidly twice, M10 falls back to it and the trace records ``fallback: true``.
 
 Every reply is validated: JSON object, score 0-5, confidence 0-1, at least one evidence id, and
 only ids that were actually supplied (no invented citations). An invalid reply is retried once
-with the error spelled out; a second failure means abstain.
+with the error spelled out; a second failure moves on to the next provider, and when there is
+none left the dimension abstains.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -23,10 +26,15 @@ from typing import Any
 import httpx
 import yaml
 from idea_schemas import Dimension, DimensionScore, Rubric
-from idea_schemas.api.internal import LLMRequest, LLMResponse, ScoreRequest
+from idea_schemas.api.internal import LLMAttempt, LLMRequest, LLMResponse, ScoreRequest
 
 RUBRICS_DIR = Path(os.environ.get("RUBRICS_DIR", "/rubrics"))
 TOOLS_URL = os.environ.get("TOOLS_URL", "http://tools:8000").rstrip("/")
+LOCAL_MODEL_URL = os.environ.get("LOCAL_MODEL_URL", "").rstrip("/")
+"""Fine-tuned model server (OpenAI-compatible llama.cpp). Empty: hosted model only."""
+LOCAL_MODEL_NAME = os.environ.get("LOCAL_MODEL_NAME", "ideagen-scorer")
+LOCAL_TIMEOUT_S = float(os.environ.get("LOCAL_MODEL_TIMEOUT_S", "180"))
+LOCAL_MAX_TOKENS = int(os.environ.get("LOCAL_MODEL_MAX_TOKENS", "400"))
 MAX_EVIDENCE = 12
 QUOTE_CHARS = 350
 
@@ -134,28 +142,86 @@ def hosted_chat(messages: list[dict[str, str]], run_id: str | None) -> LLMRespon
         return LLMResponse(ok=False)
 
 
-def score(req: ScoreRequest, chat: Any = hosted_chat) -> Outcome:
-    if not req.evidence:
-        return Outcome(abstain(req, "no evidence retrieved for this dimension"))
-    r = rubric(req.dimension)
-    allowed = {e.evidence_id for e in req.evidence[:MAX_EVIDENCE]}
-    messages = build_messages(req, r)
-    out = Outcome(abstain(req, "model unavailable"))
+def hosted_other(
+    messages: list[dict[str, str]], run_id: str | None, exclude: list[str]
+) -> LLMResponse:
+    """The hosted chain without the model(s) whose replies were just rejected as invalid."""
+    body = LLMRequest(messages=messages, run_id=run_id, exclude_models=exclude)  # type: ignore[arg-type]
+    try:
+        r = httpx.post(
+            f"{TOOLS_URL}/llm/chat",
+            json=body.model_dump(mode="json"),
+            timeout=httpx.Timeout(200.0, connect=3.0),
+        )
+        r.raise_for_status()
+        return LLMResponse.model_validate(r.json())
+    except httpx.HTTPError:
+        return LLMResponse(ok=False)
+
+
+def local_chat(messages: list[dict[str, str]], run_id: str | None) -> LLMResponse:
+    """One call to the in-cluster model server. JSON mode keeps a small model's reply parseable;
+    the reply is still validated like any other. Cost is 0: it runs on our own CPU."""
+    t0 = time.monotonic()
+    try:
+        r = httpx.post(
+            f"{LOCAL_MODEL_URL}/v1/chat/completions",
+            json={
+                "model": LOCAL_MODEL_NAME,
+                "messages": messages,
+                "temperature": 0,
+                "max_tokens": LOCAL_MAX_TOKENS,
+                "response_format": {"type": "json_object"},
+            },
+            timeout=httpx.Timeout(LOCAL_TIMEOUT_S, connect=3.0),
+        )
+        r.raise_for_status()
+        d = r.json()
+        usage = d.get("usage") or {}
+        model = str(d.get("model") or LOCAL_MODEL_NAME)
+        return LLMResponse(
+            ok=True,
+            model=model,
+            content=str(d["choices"][0]["message"]["content"] or ""),
+            tokens_in=int(usage.get("prompt_tokens") or 0),
+            tokens_out=int(usage.get("completion_tokens") or 0),
+            attempts=[LLMAttempt(model=model, status="ok", latency_ms=_ms(t0))],
+        )
+    except httpx.TimeoutException:
+        status = "timeout"
+    except httpx.HTTPStatusError as exc:
+        status = f"http_{exc.response.status_code}"
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+        status = "error"
+    return LLMResponse(
+        ok=False, attempts=[LLMAttempt(model=LOCAL_MODEL_NAME, status=status, latency_ms=_ms(t0))]
+    )
+
+
+def _ms(t0: float) -> int:
+    return int((time.monotonic() - t0) * 1000)
+
+
+def _try(
+    req: ScoreRequest,
+    chat: Any,
+    messages: list[dict[str, str]],
+    allowed: set[str],
+    out: Outcome,
+    label: str,
+) -> tuple[DimensionScore | None, str]:
+    """Up to two attempts with one provider. Returns (score, "") or (None, why it failed)."""
     for attempt in (1, 2):
         resp: LLMResponse = chat(messages, req.run_id)
         out.calls.append(resp)
         if not resp.ok:
-            out.score = abstain(req, "hosted model unavailable (all models failed)")
-            return out
+            return None, f"{label} model unavailable"
         try:
             fields = parse(resp.content, allowed)
         except ValueError as err:
             out.invalid_replies += 1
             if attempt == 2:
-                out.score = abstain(
-                    req, f"invalid model output twice: {err}", f"hosted:{resp.model}"
-                )
-                return out
+                return None, f"invalid model output twice ({label}): {err}"
             messages = [
                 *messages,
                 {"role": "assistant", "content": resp.content[:2000]},
@@ -166,12 +232,70 @@ def score(req: ScoreRequest, chat: Any = hosted_chat) -> Outcome:
                 },
             ]
             continue
-        out.score = DimensionScore(
-            dimension=req.dimension,
-            features=req.features,
-            rubric_version=req.rubric_version,
-            model=f"hosted:{resp.model}",
-            **fields,
+        return (
+            DimensionScore(
+                dimension=req.dimension,
+                features=req.features,
+                rubric_version=req.rubric_version,
+                model=f"{label}:{resp.model}",
+                **fields,
+            ),
+            "",
         )
+    return None, f"{label} model gave no answer"
+
+
+def score(
+    req: ScoreRequest, chat: Any = hosted_chat, local: Any = None, other: Any = None
+) -> Outcome:
+    """Score one dimension: ``local`` (the fine-tuned model) first when given, else or then
+    ``chat`` (hosted). ``fallback`` is True when the hosted model had to stand in.
+
+    ``other(messages, run_id, exclude)``: when the hosted model answers invalidly twice, one last
+    try on the next model of the chain (excluding the one that failed) before abstaining. Free
+    "lite" models sometimes ignore the citation rule; a stronger one usually does not."""
+    if not req.evidence:
+        return Outcome(abstain(req, "no evidence retrieved for this dimension"))
+    r = rubric(req.dimension)
+    allowed = {e.evidence_id for e in req.evidence[:MAX_EVIDENCE]}
+    messages = build_messages(req, r)
+    out = Outcome(abstain(req, "model unavailable"))
+    why_local = ""
+    if local is not None:
+        got, why_local = _try(req, local, messages, allowed, out, "local")
+        if got is not None:
+            out.score = got
+            return out
+        out.fallback = True
+    got, why = _try(req, chat, messages, allowed, out, "hosted")
+    if got is not None:
+        out.score = got
         return out
+    bad = out.calls[-1].model if out.calls else None
+    if other is not None and why.startswith("invalid") and bad:
+        resp: LLMResponse = other(messages, req.run_id, [bad])
+        out.calls.append(resp)
+        if resp.ok:
+            try:
+                fields = parse(resp.content, allowed)
+                out.fallback = True
+                out.score = DimensionScore(
+                    dimension=req.dimension,
+                    features=req.features,
+                    rubric_version=req.rubric_version,
+                    model=f"hosted:{resp.model}",
+                    **fields,
+                )
+                return out
+            except ValueError as err:
+                out.invalid_replies += 1
+                why = f"{why}; next model ({resp.model}) also invalid: {err}"
+    if why == "hosted model unavailable":
+        why = "hosted model unavailable (all models failed)"
+    out.score = abstain(req, f"{why_local}; {why}" if why_local else why, "none")
     return out
+
+
+def provider() -> Any:
+    """The local model server when one is configured, else None (hosted only)."""
+    return local_chat if LOCAL_MODEL_URL else None

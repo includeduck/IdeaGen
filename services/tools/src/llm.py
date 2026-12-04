@@ -21,7 +21,9 @@ RETRY_AFTER_S = float(os.environ.get("HOSTED_MODEL_RETRY_AFTER_S", "6"))
 MIN_INTERVAL_S = float(os.environ.get("HOSTED_MODEL_MIN_INTERVAL_S", "3.2"))
 """Free models allow ~20 requests/minute. One Validate run makes ~10 calls within seconds, which
 got most of them rejected; spacing sends >= 3.2 s apart (~18/min) queues them instead."""
-ALLOWED_HOSTS = {"openrouter.ai"}
+ALLOWED_HOSTS = {"openrouter.ai", "generativelanguage.googleapis.com"}
+"""OpenRouter, or Google AI Studio's OpenAI-compatible endpoint
+(https://generativelanguage.googleapis.com/v1beta/openai). Anything else is refused at start-up."""
 
 
 def _models() -> list[str]:
@@ -69,8 +71,13 @@ class LLMProxy:
                 ok=False, attempts=[LLMAttempt(model="-", status="no_key", latency_ms=0)]
             )
         max_tokens = int(os.environ.get("HOSTED_MODEL_MAX_TOKENS", str(req.max_tokens)))
+        chain = [m for m in _models() if m not in set(req.exclude_models)]
+        if not chain:
+            return LLMResponse(
+                ok=False, attempts=[LLMAttempt(model="-", status="all_excluded", latency_ms=0)]
+            )
         for pass_no in (1, 2):
-            for model in _models():
+            for model in chain:
                 body: dict[str, object] = {
                     "model": model,
                     "messages": [m.model_dump() for m in req.messages],

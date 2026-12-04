@@ -73,6 +73,9 @@ only pod allowed to reach the internet.
 - **Replay a run** from its trace, with no model calls:
   `kubectl -n idea-validator exec deploy/agentops -- python -m src.replay <run_id>`
 - **NetworkPolicy test:** `bash scripts/networkpolicy_test.sh`
+- **Disk housekeeping:** after each successful build Jenkins runs `scripts/cleanup_images.sh`
+  (old image tags, unused node images, build cache older than 3 days). Run it by hand any time;
+  `DRY_RUN=1` only prints what it would remove.
 - **Fresh data:** `kubectl -n idea-validator create job --from=cronjob/collect collect-now` (scouts
   through M5, then ingestion; also runs nightly)
 

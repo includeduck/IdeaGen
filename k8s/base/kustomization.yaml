@@ -16,6 +16,7 @@ resources:
   - analyst.yaml
   - ideation.yaml
   - validators.yaml
+  - modelserver.yaml
   - scorer.yaml
   - critic.yaml
   - agentops.yaml

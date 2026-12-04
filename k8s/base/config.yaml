@@ -19,9 +19,10 @@ data:
   VERDICT_CONFIG_PATH: /config/verdict.yaml
   RUN_BUDGET_USD: "0.15"
   RUBRICS_VERSION: r1
-  HOSTED_MODEL_BASE_URL: https://openrouter.ai/api/v1
-  HOSTED_MODEL_NAME: baidu/ernie-5.5-flash-preview:free
-  HOSTED_MODEL_FALLBACKS: nvidia/nemotron-3.5-lightning:free,recursive/flint-v1.0:free
+  HOSTED_MODEL_BASE_URL: https://generativelanguage.googleapis.com/v1beta/openai
+  HOSTED_MODEL_NAME: gemini-flash-lite-latest
+  HOSTED_MODEL_FALLBACKS: gemini-3.5-flash-lite,gemini-3.1-flash-lite
+  HOSTED_MODEL_MIN_INTERVAL_S: "4.5"   # Google AI Studio free tier; OpenRouter's free tier needed 3.2
   HOSTED_MODEL_MAX_TOKENS: "2000"
   VALIDATORS_URL: http://validators:8000
   RUN_MAX_LLM_CALLS: "40"

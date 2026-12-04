@@ -108,12 +108,31 @@ score changes that would reach GO.
   feasibility weight 25 → 20 gives 69.87, which is PIVOT.
 - **What-if:** raising competition from 2 to 3 gives 73.5, a stable GO.
 
-**Tuning [pending].** `eval/verdict/labelled_set.yaml` holds 30 cases that span all four verdicts.
-Each member labels 15 blind: Wasay v01–v15, Rayyan v16–v30. `eval/verdict/tune.py` prints the
-confusion matrix, then searches T_go, T_no and the floor, and changes them only when accuracy rises
-by at least 0.05. Weights are not fitted: 30 labels are too few for 18 weights. A check with
-synthetic labels showed the search recovers the thresholds that produced them. *Before and after
-matrices go here once the labels exist.*
+**Tuning.** `eval/verdict/labelled_set.yaml` holds 30 real ideas with student profiles: 24 from
+the KB (none of them used for M10t training) and 6 hand-written edge cases. Each idea was run
+through M9 once and its scores frozen, so tuning re-runs only M11. Both members labelled all 30
+blind. They agreed on 7 of 30, settled the other 23 together (20 the stricter way), and wrote a
+one-line reason for each. Final labels: 15 NO-GO, 7 GO, 6 PIVOT, 2 INSUFFICIENT EVIDENCE.
+`eval/verdict/tune.py` searched T_go, T_no, the floor and the evidence gate. Weights were not
+fitted: 30 labels are too few for 18 weights. A GO given where people said NO-GO costs extra.
+
+| human ↓ / engine → | GO | PIVOT | NO-GO | INSUF. | | GO | PIVOT | NO-GO | INSUF. |
+|---|---|---|---|---|---|---|---|---|---|
+| | **before (v1, gate 3/2)** | | | | | **after (v2, gate 1/1)** | | | |
+| GO (7) | 0 | 0 | 1 | 6 | | 0 | 1 | 3 | 3 |
+| PIVOT (6) | 0 | 0 | 3 | 3 | | 0 | 1 | 5 | 0 |
+| NO-GO (15) | 0 | 0 | 4 | 11 | | 0 | 0 | 15 | 0 |
+| INSUF. (2) | 0 | 0 | 0 | 2 | | 0 | 0 | 2 | 0 |
+
+**Agreement went from 6/30 (20%) to 16/30 (53%), with no GO-on-NO-GO** in either. The only change
+kept in `config/verdict.yaml` (now `verdict_config@v2`) is the evidence gate: 1 source on 1
+platform instead of 3 on 2. M9 counts only the evidence a score cites, and the KB is mostly YC,
+so most ideas failed the old gate. Changing the thresholds as well gained nothing on top of it,
+so they stay at 70 / 50 / 1.5.
+
+**What tuning cannot fix:** the engine still gives no GO, not even for the 7 ideas both people
+called GO. The scores themselves run low (Section 5, `docs/evidence/model-comparison.md`), which
+is a scoring problem, not a threshold one.
 
 ## 4. Knowledge base (M6, M6i, M7)
 

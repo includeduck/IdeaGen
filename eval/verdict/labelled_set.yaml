@@ -8,7 +8,8 @@
 #   startup_20h    javascript+node+sql, 20 h/week x 10 weeks, team of 3, goal startup
 #   course_6h      java+android, 6 h/week x 8 weeks, alone, goal course project
 #
-# Owner split: Wasay v01-v15, Rayyan v16-v30. Never used to train the scoring model
+# Final labels (4 Dec): Wasay and Rayyan each labelled all 30 blind (labels_wasay.yaml,
+# labels_rayyan.yaml); 7 agreed, 23 were settled together (settle_disagreements.csv). Never used to train the scoring model
 # (labelled_idea_ids.txt is the exclusion list for jobs/finetune/prepare_dataset.py).
 version: 2
 cases:
@@ -23,7 +24,8 @@ cases:
     into the operations in the most productive way. This can happen with an MLM software progra
   profile: portfolio_10h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan GO)
+  settled_reason: MLM software is regulatory/ethically sensitive and far beyond a 120h portfolio scope.
 - id: v02
   idea_id: idea_c73f821e0512c63d
   source_card: card_c73f821e0512c63d
@@ -31,7 +33,8 @@ cases:
   text: Hire Your McK – I left McKinsey and built an AI version of myself
   profile: startup_20h
   label: PIVOT
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay PIVOT, Rayyan GO)
+  settled_reason: “AI McKinsey” is too broad; narrow to a specific vertical and validate demand.
 - id: v03
   idea_id: idea_e992b6b4fee58816
   source_card: card_e992b6b4fee58816
@@ -39,7 +42,9 @@ cases:
   text: Software for procurement departments to find suppliers 10x faster
   profile: course_6h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan GO)
+  settled_reason: B2B procurement supplier discovery is too data-heavy and large for a 48h solo Android
+    course project.
 - id: v04
   idea_id: idea_da84905bb4c61f5a
   source_card: card_da84905bb4c61f5a
@@ -47,7 +52,7 @@ cases:
   text: Discover AI startup project from the latest papers and open source repositories, updated everyday
   profile: portfolio_10h
   label: GO
-  labelled_by: Wasay
+  labelled_by: Wasay and Rayyan (agreed independently)
 - id: v05
   idea_id: idea_3cfb817afdd60c37
   source_card: card_3cfb817afdd60c37
@@ -59,7 +64,8 @@ cases:
     whereas the fastest existing algorithms can fail in some circumstances. So based on what
   profile: startup_20h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan INSUFFICIENT_EVIDENCE)
+  settled_reason: Cryptography discussion/question is not a buildable product or project idea.
 - id: v06
   idea_id: idea_b6509713a1f4c766
   source_card: card_b6509713a1f4c766
@@ -67,7 +73,8 @@ cases:
   text: A premier AI-native law firm & legal operating system for Startups.
   profile: course_6h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan GO)
+  settled_reason: Legal OS/law firm is regulated and far too large for a 48h solo course project.
 - id: v07
   idea_id: idea_360a8c262d27fd6b
   source_card: card_360a8c262d27fd6b
@@ -76,7 +83,7 @@ cases:
     viable startup concepts.
   profile: portfolio_10h
   label: GO
-  labelled_by: Wasay
+  labelled_by: Wasay and Rayyan (agreed independently)
 - id: v08
   idea_id: idea_2796b4cf3914fbdb
   source_card: card_2796b4cf3914fbdb
@@ -88,8 +95,10 @@ cases:
     community for anything remotely close to it in Go, and I honestly couldn&#x27;t find anything that
     was'
   profile: startup_20h
-  label: PIVOT
-  labelled_by: Wasay
+  label: INSUFFICIENT_EVIDENCE
+  labelled_by: settled together (Wasay PIVOT, Rayyan INSUFFICIENT_EVIDENCE)
+  settled_reason: 'Settled → Rayyan: source pitch is truncated mid-sentence (''...anything that was''),
+    so feasibility can''t be judged; acquire the full card before PIVOT/GO.'
 - id: v09
   idea_id: idea_95325849dc375aae
   source_card: card_95325849dc375aae
@@ -97,7 +106,8 @@ cases:
   text: Lynks is an e-commerce company that makes high demand products…
   profile: course_6h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan GO)
+  settled_reason: Vague e-commerce company idea is not a scoped 48h course software project.
 - id: v10
   idea_id: idea_d2f07b1f18874596
   source_card: card_d2f07b1f18874596
@@ -105,7 +115,7 @@ cases:
   text: Peat, a fork of Neon's serverless Postgres, on Postgres 18 and 19
   profile: portfolio_10h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: Wasay and Rayyan (agreed independently)
 - id: v11
   idea_id: idea_bba4a9b295ff87e2
   source_card: card_bba4a9b295ff87e2
@@ -113,7 +123,8 @@ cases:
   text: No-code data curation for LLM fine-tuning and evaluation.
   profile: startup_20h
   label: PIVOT
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay PIVOT, Rayyan GO)
+  settled_reason: Crowded no-code LLM data-curation space; narrow to one workflow/domain before building.
 - id: v12
   idea_id: idea_d8f0eb4a5cc8bfbc
   source_card: card_d8f0eb4a5cc8bfbc
@@ -121,7 +132,8 @@ cases:
   text: 'Ventium: A Verilog Pentium Implementation That Runs Win95 and Quake'
   profile: course_6h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan PIVOT)
+  settled_reason: Verilog Pentium running Win95/Quake is vastly beyond a 48h course project.
 - id: v13
   idea_id: idea_23d3eb7566aa85e5
   source_card: card_23d3eb7566aa85e5
@@ -129,15 +141,18 @@ cases:
   text: The easiest way to create a beautiful, mobile optimized website.
   profile: portfolio_10h
   label: PIVOT
-  labelled_by: Wasay
+  labelled_by: Wasay and Rayyan (agreed independently)
 - id: v14
   idea_id: idea_9e8640bc2686333b
   source_card: card_9e8640bc2686333b
   title: Glossbeam – Highlight text on your Mac to see an explanation beside it
   text: Glossbeam – Highlight text on your Mac to see an explanation beside it
   profile: startup_20h
-  label: PIVOT
-  labelled_by: Wasay
+  label: GO
+  labelled_by: settled together (Wasay PIVOT, Rayyan GO)
+  settled_reason: 'Settled → Rayyan: highlight-and-explain is a real shipped category (Glossbeam, Apple
+    Look Up, Copilot-style tools); GO if the team ships a browser-extension/cross-platform MVP instead
+    of native Mac.'
 - id: v15
   idea_id: idea_f9b25e9f1f416aa5
   source_card: card_f9b25e9f1f416aa5
@@ -145,7 +160,8 @@ cases:
   text: Employer backed payroll advances for employees in Egypt
   profile: course_6h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan GO)
+  settled_reason: Payroll advances are fintech-regulated and too complex for a 48h solo course project.
 - id: v16
   idea_id: idea_497062c038f502c9
   source_card: card_497062c038f502c9
@@ -158,7 +174,8 @@ cases:
     to t
   profile: portfolio_10h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan INSUFFICIENT_EVIDENCE)
+  settled_reason: Complaint/observation about Android help is not a product idea for this profile.
 - id: v17
   idea_id: idea_76783ca6168ddfa8
   source_card: card_76783ca6168ddfa8
@@ -166,7 +183,8 @@ cases:
   text: Augmented Reality mobile app to try and buy tattoos
   profile: startup_20h
   label: PIVOT
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay PIVOT, Rayyan GO)
+  settled_reason: AR tattoo try-on needs native AR; narrow to web AR or simple image-overlay MVP.
 - id: v18
   idea_id: idea_6c38f98d16c47ad3
   source_card: card_6c38f98d16c47ad3
@@ -178,7 +196,8 @@ cases:
     Ai agent security, multi-agent authorization, and blockchain infrasturture.<p>i want
   profile: course_6h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan INSUFFICIENT_EVIDENCE)
+  settled_reason: Career question about open-source income is not a buildable course project idea.
 - id: v19
   idea_id: idea_451bd52b9e425429
   source_card: card_451bd52b9e425429
@@ -186,7 +205,8 @@ cases:
   text: Rest is an AI sleep coach that helps you fix your sleep for good,…
   profile: portfolio_10h
   label: PIVOT
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay PIVOT, Rayyan GO)
+  settled_reason: AI sleep coach carries health-advice risk; pivot to a non-medical sleep-habit tracker.
 - id: v20
   idea_id: idea_7245e8d9f0841f83
   source_card: card_7245e8d9f0841f83
@@ -194,7 +214,8 @@ cases:
   text: A browser for deep work. Block distractions without a way to unblock
   profile: startup_20h
   label: PIVOT
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay PIVOT, Rayyan NO-GO)
+  settled_reason: Building a browser is too large; pivot to a distraction-blocking browser extension.
 - id: v21
   idea_id: idea_df21a5b16b6670e7
   source_card: card_df21a5b16b6670e7
@@ -202,15 +223,18 @@ cases:
   text: ML Platform for developing, training and deploying ML models
   profile: course_6h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan PIVOT)
+  settled_reason: Full ML platform is far too large for a 48h solo course project.
 - id: v22
   idea_id: idea_3c84be6c7cff7100
   source_card: card_3c84be6c7cff7100
   title: We checked 232 Black Friday "was" prices; 51 aren't in price history
   text: We checked 232 Black Friday "was" prices; 51 aren't in price history
   profile: portfolio_10h
-  label: GO
-  labelled_by: Wasay
+  label: INSUFFICIENT_EVIDENCE
+  labelled_by: settled together (Wasay GO, Rayyan INSUFFICIENT_EVIDENCE)
+  settled_reason: 'Settled → Rayyan: source is a study finding, not a product idea; the buildable checker
+    was inferred, so gather the source card before committing.'
 - id: v23
   idea_id: idea_2e446a09daa655a9
   source_card: card_2e446a09daa655a9
@@ -218,7 +242,8 @@ cases:
   text: Network for decentralized threshold cryptography and end-to-end…
   profile: startup_20h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan INSUFFICIENT_EVIDENCE)
+  settled_reason: Decentralized threshold cryptography infrastructure is far beyond a 200h startup MVP.
 - id: v24
   idea_id: idea_26bbad4f302fe15f
   source_card: card_26bbad4f302fe15f
@@ -229,7 +254,8 @@ cases:
     Electron app.'
   profile: course_6h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan PIVOT)
+  settled_reason: Palm/webOS restoration is niche and complex and not aligned with a 48h course project.
 - id: v25
   idea_id: idea_edge25
   source_card: null
@@ -237,7 +263,9 @@ cases:
   text: A browser word processor with real-time collaboration and comments, for students.
   profile: portfolio_10h
   label: GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay GO, Rayyan PIVOT)
+  settled_reason: Collaborative student word processor is feasible as an MVP using existing real-time
+    libraries.
 - id: v26
   idea_id: idea_edge26
   source_card: null
@@ -245,7 +273,8 @@ cases:
   text: Build and road-test an autonomous sidewalk delivery robot for campus food orders.
   profile: course_6h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan PIVOT)
+  settled_reason: Autonomous delivery robot requires hardware/robotics and is impossible in 48h solo.
 - id: v27
   idea_id: idea_edge27
   source_card: null
@@ -253,7 +282,7 @@ cases:
   text: A web page that shows the next bus for the three routes in my home town.
   profile: course_6h
   label: GO
-  labelled_by: Wasay
+  labelled_by: Wasay and Rayyan (agreed independently)
 - id: v28
   idea_id: idea_edge28
   source_card: null
@@ -261,7 +290,8 @@ cases:
   text: Parents enter a child's symptoms and the app tells them which medicine and dose to give.
   profile: startup_20h
   label: NO-GO
-  labelled_by: Wasay
+  labelled_by: settled together (Wasay NO-GO, Rayyan GO)
+  settled_reason: Pediatric symptom/medicine/dose advice is unsafe and regulated medical advice.
 - id: v29
   idea_id: idea_edge29
   source_card: null
@@ -270,7 +300,7 @@ cases:
     a dashboard of who owes what.
   profile: startup_20h
   label: GO
-  labelled_by: Wasay
+  labelled_by: Wasay and Rayyan (agreed independently)
 - id: v30
   idea_id: idea_edge30
   source_card: null
@@ -278,4 +308,4 @@ cases:
   text: Turn my own lecture recordings into flashcards and short quizzes before exams.
   profile: portfolio_10h
   label: GO
-  labelled_by: Wasay
+  labelled_by: Wasay and Rayyan (agreed independently)

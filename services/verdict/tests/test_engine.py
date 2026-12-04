@@ -60,7 +60,8 @@ def test_brief_example_reproduces_score_confidence_and_flips() -> None:
 @pytest.mark.parametrize(
     ("sources", "platforms", "hours", "blockers", "duplicate", "expected"),
     [
-        (2, 2, 160, [], None, Gate.EVIDENCE),
+        # one source fewer than the config requires (v1: 2 of 3; v2: 0 of 1)
+        (CONFIG.gates.min_sources - 1, CONFIG.gates.min_platforms, 160, [], None, Gate.EVIDENCE),
         (3, 3, 241, [], None, Gate.FEASIBILITY),
         (3, 3, 160, ["privacy approval"], None, Gate.RISK),
         (3, 3, 160, [], "CloneCo", Gate.DUPLICATE),
@@ -120,6 +121,17 @@ def test_floor_boundary(score, expected) -> None:
     assert result.verdict == expected
     if score < CONFIG.thresholds.floor:
         assert result.weakest_dimension == Dimension.RISK
+
+
+def test_evidence_gate_passes_exactly_at_the_configured_minimum() -> None:
+    request = VERDICT_REQUEST.model_copy(deep=True)
+    g = CONFIG.gates
+    request.gate_inputs = request.gate_inputs.model_copy(
+        update={"n_sources": g.min_sources, "n_platforms": g.min_platforms}
+    )
+    assert decide(request, CONFIG).gates[Gate.EVIDENCE].status == GateStatus.PASS
+    request.gate_inputs = request.gate_inputs.model_copy(update={"n_sources": g.min_sources - 1})
+    assert decide(request, CONFIG).gates[Gate.EVIDENCE].status == GateStatus.FAIL
 
 
 def test_confidence_at_minimum_passes_and_below_abstains() -> None:

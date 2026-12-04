@@ -242,3 +242,105 @@ Questions above remain unanswered. Needed to complete blocked acceptance: provid
 - Wasay confirmed M9 invalid DimensionScore JSON is retried once then falls back to hosted scoring, with `fallback: true` trace; recorded behavior fixtures are expected in his M9 PR. Challenge semantics: M3 → M8 Skeptic → M12 `/check`; support requires every evidence ID to be supplied and quote overlap with the claim; accepted objections become M11 `AcceptedObjection`. Gateway challenge/what-if/compare implementations remain his Day 4–5 ownership. Day 5 label template/conflict exercise is jointly planned (`T_go` 68 vs 72); do not edit the shared threshold until coordinated.
 - PR #29 was reviewed and has `CHANGES_REQUESTED` from Rayyan for destructive test-fixture behavior: `eval/retrieval/test_retrieval_gate.py` drops a fixed `ideagen_retrieval_gate` database with `WITH (FORCE)` against the configured admin server. Requested a unique per-run DB, explicit disposable test DB guard, and cleanup in `finally`; do not approve until corrected. PR #29's latest reported Actions run (#16 at `47c849c`) passed all checks. Its query set has 10 entries with AI-drafted/human-check-pending labels; Rayyan's 10 query additions and human review are still required before treating the >=20-query baseline as verified. The PR adds a retrieval test module but does not yet wire that gate into GitHub Actions; Wasay asked Rayyan to add the confirmed KB/gateway/orchestrator tests and retrieval gate after the partner branch is integrated.
 - Follow-up fix pushed as `13a4822`: Discover SSE test awaits EventSource initialization; insufficient-evidence text preserves a non-null provisional score. Focused Discover/Verdict tests: 7 passed, Discover test: 15/15 repeat runs passed, full UI: 18 passed, typecheck/build/lint passed. GitHub Actions run #17 passed all four jobs. PR #28 is ready for Wasay review; his review request is pending.
+
+---
+
+## Day 6 closeout and final handoff (2026-12-02)
+
+### Scope and disposition
+
+This is the final Rayyan closeout. The user explicitly excluded doing work from reviews/PRs/GitHub Actions or direct WhatsApp requests. Accordingly, GitHub state below is an inspection-only snapshot; no PR review/comment/approval, merge, Actions edit, submission, or repository-setting change was made. The user has also directed that unfinished work be transferred to Wasay. **Rayyan's assigned implementation and evidence work is finished at this closeout; every remaining project task listed below is assigned to Wasay from this point.** This transfer does not constitute a signature on Rayyan's behalf or replace any academic requirement that only Rayyan can personally attest to.
+
+The closeout branch is `feat/rayyan-day6-closeout`, based on `origin/main` `791c98f` (PR #30 merge). The preexisting user edit to `docs/rayyan/Prompts/DAY_6_2026-12-06.md` was preserved and is not part of the closeout changes.
+
+### Coverage matrix
+
+| Area | Status at closeout | Evidence / remaining action | Next owner |
+|---|---|---|---|
+| Rayyan-owned M11 deterministic verdict core, gates, weights, confidence/abstention, challenge penalty, sensitivity/BORDERLINE and what-if | **Completed on main** | `services/verdict/`, `schemas/examples/verdict_5_4.json`; selected service/schema suite passed 84 tests on this closeout branch. No new threshold tuning or joint conflict exercise is claimed. | Wasay: pair-level acceptance/integration |
+| M4/M5 scouts and fetch policy | **Implemented on main** | `services/scouts/`, `services/tools/`; selected suite passed 84 tests on this closeout branch. | Wasay: full integration/runtime verification |
+| Six score rubrics | **Implemented on main** | `rubrics/*.yaml`, rubric tests | Wasay: review and pair submission |
+| M10t validator, grouped split and tuning-ID exclusion | **Tooling completed; actual dataset acceptance blocked** | `jobs/finetune/prepare_dataset.py` and tests. KB snapshot is present on main, but no labeled training JSONL or tuning-ID file; accepted examples and human-checked labels evidenced here: 0. No real leakage/count acceptance run or training is claimed. | Wasay: provide labels/tuning IDs and complete/verify dataset; retain no-training-on-tuning rule |
+| M12 `/check`, `/rail/input`, budget gate | **Completed in this branch; focused tests pass** | `services/critic/src/main.py`, `services/critic/tests/test_guardrails.py`; details below. `/check` is lexical overlap, not semantic entailment; input screening is a small heuristic, not comprehensive injection detection. | Wasay: integrate and review behavior with M3/M8 |
+| UI U1–U10, progress, verdict, what-if, challenge, history and compare | **Implemented on main with schema-shaped mocks/tests** | `services/ui/`; latest recorded UI run: 18 tests, typecheck, build and lint pass. Real gateway challenge/what-if/compare integration remains partner-owned. | Wasay: real end-to-end integration and deployment verification |
+| M10t fine-tuning and base/fine-tuned/hosted evaluation | **Not started / unavailable inputs** | No eligible labeled set, hosted credential, fine-tuned artifact or authorized Colab/Kaggle runtime evidence. No model settings, scores, latency or cost are invented. | Wasay: obtain authorized runtime/data/artifact and execute if still required |
+| Retrieval q11–q20 and human relevance review | **Not completed** | `eval/retrieval/queries.yaml` has q01–q10 only; labels say AI-drafted and human-check-pending. No q11–q20 or human-reviewed judgments are claimed. | Wasay: finish/coordinate the required 20-query set and label review |
+| Blind verdict labels v16–v30 / tuning reconciliation | **Not completed** | No `eval/verdict/labelled_set.yaml` or labeled records on this branch. No labels were guessed or reconciled. | Wasay: supply/coordinate label set and independently reconcile with Rayyan if that remains required; Rayyan's participation must be personally obtained |
+| Missing CI paths and workflow expansion | **Not done by explicit user scope exclusion** | `.github/workflows/pr-checks.yml` was not changed during closeout. Existing workflow omits paths/jobs identified in earlier handoff; no new CI result is claimed. | Wasay: add/verify appropriate jobs under the agreed repo workflow |
+| PR #31 review, unresolved threads, Actions result | **Inspection only; no review performed** | Snapshot checked: PR #31 open, head `16fd22906900e194d0902d54ff81624990db7b1b`, base `791c98fa03efdfa05f04f84bb4b354297de5295e`; Actions run #26 completed green. It requested Rayyan review, but user explicitly excluded PR review work. | Wasay: resolve review/merge path and verify current head/status |
+| #31 cost accounting including M8 | **Not independently verified** | No line-by-line review was performed because of the explicit PR-work exclusion. M8 cost propagation therefore has no closeout verification claim. | Wasay: verify M8 and every agent's `cost_usd` reaches M3 budget accounting |
+| 600-second smoke wait / deployment | **Not independently verified** | No Jenkins/cluster session or deployment result was available in this workspace evidence; do not treat any PR text as verified deployment evidence. | Wasay: record Jenkins build/smoke logs including full wait and resulting deployment/rollback |
+| Screenshots | **Blocked** | Both available computer-use initialization routes failed to initialize their runtime; hidden Edge launch was blocked by environment policy. No screenshot is fabricated or claimed. | Wasay: capture required screenshots on available UI/cluster environment |
+| Contribution/report/decision/AI log | **Drafted** | `docs/contribution.md`, `docs/report/rayyan-contribution.md`, `docs/decisions/0003-m11-deterministic-verdict.md`, `docs/decisions/0004-m10t-idea-grouped-split.md`, and appended Day 6 `docs/ai-usage-log.md`. Hours and both signatures remain blank/pending. | Wasay: assemble pair report; participants personally confirm hours/signatures |
+| Final report and GCR submission | **Not submitted / not verified** | Only Rayyan's report section exists; no pair-complete ≤10-page report or submission receipt was produced. | Wasay: assemble and submit the pair package; obtain any required Rayyan approval/signature directly |
+
+### Day 6 changes and focused evidence
+
+- `services/critic/src/main.py`: added frozen-schema `/check` with cited-ID validation and per-quote lexical key-term overlap, plus `/rail/input` for empty input and obvious override/secret-exfiltration screening; readiness now reports these checks. Existing `/budget/check` remains in place.
+- `services/critic/tests/test_guardrails.py`: added four tests for supported and unsupported/unknown/no citations, input screening and empty input. `python -m pytest services/critic/tests -q`: **5 passed**, 6 dependency deprecation warnings. Ruff check, Ruff format check and strict mypy for the critic module were run after the final formatting correction; see final command results/commit evidence.
+- Added report section, two decision drafts and contribution draft. Updated the AI usage log. No screenshot, data labels, training outputs, deployment results, or model metrics were created.
+- Final selected suite: `python -m pytest schemas services/verdict services/tools services/scouts services/critic/tests jobs/finetune/tests rubrics/tests --import-mode=importlib -q` — **84 passed, 14 deprecation warnings**. Previously recorded checks also include orchestrator 6 passed; gateway 17 passed; UI 18 passed, typecheck/build/lint passed; Ruff/format, strict mypy and schema export check. Attempts to run DB-dependent KB/testsupport/profile suites were interrupted and are **not** passing results. A combined root pytest invocation also hit `src` import-name collisions and is not a suite pass.
+
+### Repository/CI and submission snapshot
+
+- `main`/`origin/main` was at `791c98f` during the closeout; local `main` was behind, and work stayed on the feature branch. PRs #28–#30 were merged; #31 was open at the inspection snapshot. No pull request review or comment was submitted from this closeout.
+- The PR #31 Actions result was green at the observed run #26; this does not verify Jenkins or runtime deployment. Workflow omissions were not fixed because the user excluded Actions work.
+- The documented KB export contains 1,863 source rows / 1,858 after dedupe and 2,695 chunks, but that does not provide labeled training examples. Retrieval has 10 query entries, not 20, with AI judgments still marked for human checking. The tuning/blind label file and training artifact are absent.
+- Required pair report, screenshots, completed/signature-verified contribution table, final external smoke/deployment evidence and GCR submission receipt remain absent. Project submission readiness is therefore **not established**.
+
+### Mandatory remaining work — assigned to Wasay
+
+1. Verify #31's current head and CI; check M8 and all `cost_usd` accounting through M3; verify the Jenkins smoke test's 600-second wait and deployment or rollback from actual logs. Handle review/integration workflow and obtain any Rayyan review personally if required; this closeout deliberately did not perform one.
+2. Complete missing CI coverage for confirmed repository paths/contracts and run the resulting checks.
+3. Finish retrieval q11–q20 and have all relevance judgments human-checked; report measured results only from reproducible runs.
+4. Supply/coordinate blind verdict labels v16–v30 and the shared tuning labels; ensure no tuning example enters training. Rayyan's independent judgment/signature must not be fabricated or attributed to Wasay.
+5. Obtain the authorized GPU/runtime and eligible data if training remains required; execute and record actual LoRA/QLoRA settings, logs, artifacts, and held-out model comparisons, or report the exact missing dependency.
+6. Capture real screenshots and complete the pair report, contribution accounting, decision records, required personal signatures and GCR submission; report the actual submission receipt.
+7. Integrate and verify the M12 and UI flows against the real gateway and cluster, and complete remaining project-owned backend/deployment work.
+
+**Conclusion:** Rayyan's implementation contribution that is present in the repository is documented, and the final M12 guardrail slice passes its focused local tests. The Rayyan contribution package is a draft, not a completed project submission. Dataset acceptance/training, retrieval expansion and human labels, blind/tuning labels, M8 budget verification, smoke/deployment evidence, screenshots, pair-level signatures, complete report and GCR submission are not complete or not verified. Under the user's explicit instruction, all remaining project execution is now assigned to Wasay; personal Rayyan attestations, if required, must be obtained directly and cannot be signed on Rayyan's behalf.
+
+## M10t Phase 1 execution (2026-12-02)
+
+### Coverage matrix
+
+| Phase 1 item | Status | Evidence / remaining dependency |
+|---|---|---|
+| Confirm M10t ownership and scope | **Confirmed** | `docs/IMPLEMENTATION_PLAN.md` assigns M10t to Rayyan and M10 scorer serving to Wasay. No scorer, schema, M6/M9/M11 config, gateway or deployment files were edited. Read-only inspection of `origin/feat/m10-model-server` showed Wasay's work confined to scorer/model-server/deployment and evidence paths. |
+| Dataset schema, count, dimension/score coverage and human-review acceptance | **Implemented; acceptance blocked** | `jobs/finetune/prepare_dataset.py` enforces schema, >=300 rows, all six dimensions × score levels 0–5, >=60 explicitly human-checked labels, valid attribution and evidence. `data/finetune/` and M9 candidate captures are absent; zero real labeled rows are available. |
+| Idea-grouped split and no-tuning leakage | **Implemented; real audit blocked** | Deterministic idea-level split holds every human-checked idea out of train/validation; tuning IDs are excluded from all partitions. `eval/verdict/labelled_set.yaml` is present on latest `main`, but its 30 cases have null labels/attributions and no real idea IDs. Wasay must supply the real tuning idea-ID list (derived from the actual idea/card mapping) before acceptance can run. |
+| Snapshot validation | **Code/tests complete; export verified** | Snapshot files are in `data/snapshot/`; rows are validated against frozen `IdeaCard`/`EvidenceItem` schemas and referenced evidence IDs. Snapshot alone is not labeled training data. |
+| M5 hosted label drafting | **Utility implemented; execution blocked** | `jobs/finetune/draft_labels.py` consumes production-shaped M9 request captures and calls M5 only. No `TOOLS_URL`, authorized M5 endpoint, or production M9 request captures are present; no model-generated labels were created. |
+| Independent human label review | **Utility implemented; review blocked** | `jobs/finetune/review_labels.py` exports/imports review CSV and preserves reviewer attribution. No reviewers have checked labels; no human-reviewed count is claimed. |
+| Training and model-serving work | **Not in Phase 1** | No training, model artifact, scorer-serving, or deployment change was made. |
+
+### Changed files
+
+- `jobs/finetune/prepare_dataset.py`
+- `jobs/finetune/draft_labels.py`
+- `jobs/finetune/review_labels.py`
+- `jobs/finetune/README.md`
+- `jobs/finetune/tests/test_prepare_dataset.py`
+- `jobs/finetune/tests/test_draft_labels.py`
+- `docs/ai-usage-log.md`
+- This Phase 1 handoff section.
+
+The existing user-edited `docs/rayyan/Prompts/DAY_6_2026-12-06.md` was preserved and is not part of this change.
+
+### Verification
+
+- `python -m pytest schemas jobs/finetune/tests -q` — **34 passed**.
+- `ruff check jobs/finetune` — **passed**.
+- `ruff format --check jobs/finetune` — **7 files already formatted**.
+- `python -m mypy --config-file schemas/pyproject.toml jobs/finetune/prepare_dataset.py jobs/finetune/draft_labels.py jobs/finetune/review_labels.py` — **passed, 3 source files**.
+- No acceptance dataset was generated, so the >=300 / >=60 count audit, real evidence membership audit, and real leakage check remain **not run**. No real metrics or training are claimed.
+
+### Mandatory requests / next actions for Wasay
+
+1. Provide a production-shaped M9 `ScoreRequest` capture set for the exported cards, or confirm an exact, reproducible offline feature-generation method. Captures must use the current rubric feature keys and actual evidence IDs/quotes. In particular, feasibility/learning values cannot be invented.
+2. Provide the real Section 10 verdict-tuning idea IDs and the authoritative mapping to the snapshot's card IDs. The committed tuning template's cases have null labels and no idea IDs; do not treat placeholder cases as exclusion evidence.
+3. Provide an authorized M5 `TOOLS_URL` for local label drafting (M5 must have its approved provider credentials set outside the repo), and confirm source-use restrictions for persisted derivatives where required.
+4. Arrange actual independent human review of at least 60 labels. AI drafts do not count as checked labels.
+5. Once these are available, run the documented pipeline, require acceptance, inspect the generated manifest and idea intersections, then report the actual counts and hashes. Keep all Section 10 examples out of scorer training.
+
+**Phase 1 conclusion:** The owned M10t preparation, draft/review tooling, regression tests, and operator documentation are implemented and locally verified. Dataset acceptance is **not complete** because the production-shaped M9 captures, real tuning-ID mapping, authorized M5 endpoint, and human-reviewed labels are missing. These dependencies are explicitly handed to Wasay; no training or serving work was performed.

@@ -371,3 +371,16 @@ The existing user-edited `docs/rayyan/Prompts/DAY_6_2026-12-06.md` was preserved
 - `docs/rayyan/module-10-finetuning-implementation-prompt-2.md` — explicit Kaggle/Colab-only GPU runtime guidance.
 - This handoff section records the preview and failed acceptance gate. `data/finetune/prepared-preview/` is local verification output and is not an accepted training dataset.
 - Push the Rayyan sheet/output to the current PR branch and obtain the required PR review/merge. Resolve the nine coverage gaps with evidence-backed captures before Phase 2; then rerun preparation with `--require-acceptance` and verify the manifest.
+
+## M10t post-PR #44 status (2026-12-05)
+
+This entry supersedes the pre-push/pre-merge status above for PR #44. The earlier entry is retained as an execution snapshot.
+
+- PR #44 was approved and merged to `main` as `dcdb15139e50be4a8eba1ee3c36908755ebb187d`. All 13 checks passed.
+- Both review sheets are now on `main`: Rayyan 30/30 and Wasay 30/30 checked. `data/finetune/reviewed.jsonl` contains 320 examples and 60 checked examples. Both importer steps passed.
+- The non-acceptance preview produced 201 train / 59 validation / 60 evaluation rows across 67 ideas. Snapshot card/evidence membership passed; all train/validation/evaluation intersections and all Section 10 tuning intersections are empty. This preview is not approved for training.
+- Acceptance-mode preparation still fails for nine dimension/score pairs: `demand_pain/4`, `demand_pain/5`, `competition/0`, `differentiation/3`, `differentiation/4`, `differentiation/5`, `risk/0`, `learning/4`, and `learning/5`. No evidence-supported labels were invented to fill those levels. The missing coverage remains a hard Phase 2 blocker.
+- Phase 2 prompt update is in PR #46 (`codex/phase2-kaggle-colab`): use Kaggle or Colab GPU sessions, record runtime and training details, checkpoint/resume, and do not substitute this laptop. PR #46 checks pass; it remains open.
+- The `prepared-preview` output is a local verification artifact, not a committed accepted manifest. No Phase 2 notebook, authorized GPU session, model artifact, training run, or model comparison is claimed.
+
+**Next actions:** obtain source-backed examples/reviews for the missing score classes (or formally keep coverage as a documented limitation and do not train); run `prepare_dataset.py --require-acceptance` only after the coverage is complete; verify an authorized compatible Kaggle/Colab GPU and model license; then execute Phase 2. Wasay-owned scorer integration remains separate.

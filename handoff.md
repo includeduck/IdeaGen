@@ -384,3 +384,14 @@ This entry supersedes the pre-push/pre-merge status above for PR #44. The earlie
 - The `prepared-preview` output is a local verification artifact, not a committed accepted manifest. No Phase 2 notebook, authorized GPU session, model artifact, training run, or model comparison is claimed.
 
 **Next actions:** obtain source-backed examples/reviews for the missing score classes (or formally keep coverage as a documented limitation and do not train); run `prepare_dataset.py --require-acceptance` only after the coverage is complete; verify an authorized compatible Kaggle/Colab GPU and model license; then execute Phase 2. Wasay-owned scorer integration remains separate.
+
+## M10t coverage decision confirmed (2026-12-06)
+
+This entry supersedes the prior “not approved for training” and “hard Phase 2 blocker” status above. Rayyan explicitly agreed to Wasay's documented proposal and approved PR #45: proceed on the non-accepted preview split while reporting the coverage shortfall. This decision removes **coverage alone** as a stop condition; it does not waive any other validation or authorization gate.
+
+- Use the reviewed preview split: 201 train / 59 validation / 60 evaluation. Keep all evaluation and Section 10 tuning rows out of training and training decisions.
+- Record the nine absent pairs (`demand_pain/4`, `demand_pain/5`, `competition/0`, `differentiation/3`, `differentiation/4`, `differentiation/5`, `risk/0`, `learning/4`, `learning/5`) and the expected under-use of those levels. Do not invent labels or call the preview accepted.
+- Before training, still re-check >=300 examples, the 60 human-reviewed rows and attribution, valid evidence/provenance, deterministic idea-disjoint splits, zero Section 10 overlap, model license, and authorized compatible Kaggle/Colab GPU access. Any failure outside coverage remains a blocker.
+- PR #46 updates the Phase 2 prompt to match this decision. Training, notebook creation, model artifact, GPU run, and comparison are not yet complete.
+
+**Next actions:** merge the approved PR #45 through the pair's normal workflow; finish and verify the Phase 2 prompt change in PR #46; confirm an authorized Kaggle/Colab GPU session and model license; then execute Phase 2 under the revised gates. Wasay-owned scorer integration remains separate.

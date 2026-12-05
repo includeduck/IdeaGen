@@ -165,25 +165,51 @@ falling and 2 rising. Each has a monthly series and a gap score (complaints rela
 that feeds Discover. Many GitHub cards are "startup idea" lists, which form large niches with no
 complaints; that is a data-quality limit (Section 9).
 
-## 5. Fine-tuning (M10t) [pending]
+## 5. Fine-tuning (M10t)
 
-**Done:**
+**Data (done).**
+- **Capture:** M9's own scorer code, run on 69 KB ideas, recorded the exact requests it would
+  send to M10: 411 `(idea, evidence, dimension)` examples, with no tuning-set idea among them.
+- **Drafting:** a hosted model (Gemini via M5) drafted labels with M10's own prompt and checks: a
+  retry, then the next model, and a skip when a reply was still invalid. Result: **320 labels for
+  67 ideas**; 91 were skipped because the model would not cite any evidence.
+- **Hand-check (done, #44):** 10 whole ideas (60 rows), 30 per member, picked for score variety.
+  They become the evaluation set. Whole ideas, because the split keeps every checked idea out of
+  training. The members changed **39 of the 60 draft scores** (in both directions) and rewrote
+  every reason. On average a draft was **0.79 points** away from the human score, and **80%** were
+  within 1 point.
+- **Split:** `prepare_dataset.py` gives **train 201, validation 59, evaluation 60**. No idea is in
+  two splits, and no verdict-tuning idea is in any of them.
 
-- Dataset tooling in `jobs/finetune/prepare_dataset.py`: validates each example against the score
-  schema and rubric, splits by idea so that no idea is in both train and test, and refuses any
-  example that appears in the verdict-tuning set.
-- Tests for all three.
-- KB export (`data/snapshot/kb_chunks.jsonl.gz`) as the input.
+**Known limit: score levels are missing.** The brief asks for every score level in every
+dimension. After the hand-check, the reviewed data still has no example at these levels
+(`prepare_dataset.py --require-acceptance` reports the same nine):
 
-**Not done:**
+| Dimension | Missing levels |
+|---|---|
+| demand_pain | 4, 5 |
+| competition | 0 |
+| differentiation | 3, 4, 5 |
+| risk | 0 |
+| learning | 4, 5 |
 
-- no labelled training set (the brief needs at least 300 examples, 60 checked by hand)
-- no QLoRA run
-- no GGUF
-- no comparison of base, fine-tuned and hosted models
+The hand-check filled feasibility 4 and removed the only draft at demand_pain 4. The drafting
+model scores harshly (`docs/evidence/model-comparison.md`): differentiation was 0 in 38 of 57
+drafts. The KB's evidence often says little about the question asked, which pushes scores down
+further. We report the gap rather than inventing examples to fill it.
 
-We report no settings or scores we did not measure. *The comparison table and one case where
-fine-tuning did not help go here if the run is completed.*
+**Decision: we revise the coverage gate.** Passing `--require-acceptance` would need examples at
+those nine levels, and we have no honest way to produce them before the deadline. So the project
+trains on the split prepared **without** `--require-acceptance`. That split is a non-accepted
+preview: it passes every other check (schema, real evidence ids, idea-grouped split, tuning-set
+exclusion) but not coverage. The consequence is stated, not hidden: a model trained on it can
+only learn the levels it sees, so it will under-use these nine levels too. The comparison
+(below) measures that.
+
+**Training and comparison [pending].** The plan is QLoRA on Qwen3-1.7B (1–3B, as the brief
+requires; the Qwen family scored best in our comparison), converted to GGUF and served by M10's
+llama.cpp container. Settings, loss, the base / fine-tuned / hosted table and one case where
+fine-tuning did not help go here once the run is done. We report no numbers we did not measure.
 
 ## 6. AgenticOps results (M13)
 
@@ -276,8 +302,9 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
 - **The model.** The free hosted models run out of quota. When they do, every scorer abstains and
   runs end as INSUFFICIENT EVIDENCE: honest, but not useful. Next: the local GGUF model server
   (M10) as the first choice, with the hosted chain as fallback.
-- **Fine-tuning, verdict labels and 10 more retrieval queries** are not done. They need people's
-  time, not code.
+- **Fine-tuning data misses nine score levels** (Section 5); we revised the coverage gate and
+  train on the non-accepted split. Training is not done yet.
+  Retrieval queries q11–q20 are not done either.
 - **Data quality.** Many GitHub cards are idea lists, not products, and the snapshot is a single
   day's scrape, so the drift report flags freshness.
 - **M12's claim check** (Rayyan's branch) is looser than M3's local rule. They must agree before it

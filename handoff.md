@@ -344,3 +344,30 @@ The existing user-edited `docs/rayyan/Prompts/DAY_6_2026-12-06.md` was preserved
 5. Once these are available, run the documented pipeline, require acceptance, inspect the generated manifest and idea intersections, then report the actual counts and hashes. Keep all Section 10 examples out of scorer training.
 
 **Phase 1 conclusion:** The owned M10t preparation, draft/review tooling, regression tests, and operator documentation are implemented and locally verified. Dataset acceptance is **not complete** because the production-shaped M9 captures, real tuning-ID mapping, authorized M5 endpoint, and human-reviewed labels are missing. These dependencies are explicitly handed to Wasay; no training or serving work was performed.
+
+## M10t review and Phase 2 readiness update (2026-12-05)
+
+### Review and import
+
+- Current PR #44 branch head observed: `56dcc61db140d7e6a9ea27392d7148ffc22283d1`. The PR remains open and review-required.
+- The latest remote `review_wasay.csv` contains 30 checked rows. Rayyan's 30 completed rows are currently in the local `codex/rayyan-pr44-review` worktree; the latest remote `review_rayyan.csv` still has 0 checked rows until this change is pushed.
+- Imported both sheets into `data/finetune/reviewed.jsonl`. Importer result: 30 review rows for each sheet; 60 checked rows in the combined output, preserving the 320-example source and both reviewer attributions.
+
+### Dataset preview and acceptance result
+
+- Preview command used `eval/verdict/labelled_idea_ids.txt`; 30 tuning IDs were excluded. Snapshot card/evidence membership validation passed. Preview split counts: **201 train / 59 validation / 60 evaluation** across 67 ideas. All train/validation/evaluation intersections and tuning intersections are empty.
+- Preview is **not accepted**. The acceptance command fails because the combined labels still lack these integer dimension/score pairs: `demand_pain/4`, `demand_pain/5`, `competition/0`, `differentiation/3`, `differentiation/4`, `differentiation/5`, `risk/0`, `learning/4`, `learning/5`.
+- Do not alter labels solely to fill these cells. Required next action: target a new source-backed capture/review set for the missing levels, or record the coverage limitation and keep M10t training blocked. Prompt 2 must stop at preflight until acceptance passes.
+
+### Kaggle/Colab runtime instruction
+
+- Updated `docs/rayyan/module-10-finetuning-implementation-prompt-2.md`: the laptop is not a suitable training runtime. Training, generation evaluation, adapter merging and GPU smoke checks must use an authorized Kaggle or Google Colab GPU. The prompt requires a reproducible notebook, runtime/model/license checks, checkpoint/resume handling, and prohibits substituting local laptop CPU/GPU training.
+- No training notebook, accepted manifest, model artifact, GPU run, or model-comparison result exists yet.
+
+### Changed files and next actions
+
+- `data/finetune/review/review_rayyan.csv` — 30 completed review rows.
+- `data/finetune/reviewed.jsonl` — combined 320-example reviewed output, 60 checked.
+- `docs/rayyan/module-10-finetuning-implementation-prompt-2.md` — explicit Kaggle/Colab-only GPU runtime guidance.
+- This handoff section records the preview and failed acceptance gate. `data/finetune/prepared-preview/` is local verification output and is not an accepted training dataset.
+- Push the Rayyan sheet/output to the current PR branch and obtain the required PR review/merge. Resolve the nine coverage gaps with evidence-backed captures before Phase 2; then rerun preparation with `--require-acceptance` and verify the manifest.

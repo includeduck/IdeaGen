@@ -173,29 +173,38 @@ complaints; that is a data-quality limit (Section 9).
 - **Drafting:** a hosted model (Gemini via M5) drafted labels with M10's own prompt and checks: a
   retry, then the next model, and a skip when a reply was still invalid. Result: **320 labels for
   67 ideas**; 91 were skipped because the model would not cite any evidence.
-- **Hand-check [pending]:** 10 whole ideas (60 rows), split between the two members. They were
-  picked for score variety and become the test set. Whole ideas, because the split keeps every
-  checked idea out of training.
+- **Hand-check (done, #44):** 10 whole ideas (60 rows), 30 per member, picked for score variety.
+  They become the evaluation set. Whole ideas, because the split keeps every checked idea out of
+  training. The members changed **39 of the 60 draft scores** (in both directions) and rewrote
+  every reason. On average a draft was **0.79 points** away from the human score, and **80%** were
+  within 1 point.
+- **Split:** `prepare_dataset.py` gives **train 201, validation 59, evaluation 60**. No idea is in
+  two splits, and no verdict-tuning idea is in any of them.
 
 **Known limit: score levels are missing.** The brief asks for every score level in every
-dimension. The drafts never use these levels:
+dimension. After the hand-check, the reviewed data still has no example at these levels
+(`prepare_dataset.py --require-acceptance` reports the same nine):
 
 | Dimension | Missing levels |
 |---|---|
-| demand_pain | 5 |
+| demand_pain | 4, 5 |
 | competition | 0 |
 | differentiation | 3, 4, 5 |
-| feasibility | 4 |
 | risk | 0 |
 | learning | 4, 5 |
 
-The drafting model scores harshly (`docs/evidence/model-comparison.md`): differentiation is 0 in
-38 of 57 drafts, and demand_pain reaches 4 only once in 63. The KB's evidence often says little about the
-question asked, which pushes the scores further down. We report the gap instead of inventing
-examples. A fine-tuned model can only learn the levels it sees, so it will under-use these levels
-too. The dataset is therefore prepared without `prepare_dataset.py --require-acceptance`, whose
-coverage check fails; every other check (schema, real evidence ids, idea-grouped split, tuning-set
-exclusion) still applies.
+The hand-check filled feasibility 4 and removed the only draft at demand_pain 4. The drafting
+model scores harshly (`docs/evidence/model-comparison.md`): differentiation was 0 in 38 of 57
+drafts. The KB's evidence often says little about the question asked, which pushes scores down
+further. We report the gap rather than inventing examples to fill it.
+
+**Decision: we revise the coverage gate.** Passing `--require-acceptance` would need examples at
+those nine levels, and we have no honest way to produce them before the deadline. So the project
+trains on the split prepared **without** `--require-acceptance`. That split is a non-accepted
+preview: it passes every other check (schema, real evidence ids, idea-grouped split, tuning-set
+exclusion) but not coverage. The consequence is stated, not hidden: a model trained on it can
+only learn the levels it sees, so it will under-use these nine levels too. The comparison
+(below) measures that.
 
 **Training and comparison [pending].** The plan is QLoRA on Qwen3-1.7B (1–3B, as the brief
 requires; the Qwen family scored best in our comparison), converted to GGUF and served by M10's
@@ -293,7 +302,8 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
 - **The model.** The free hosted models run out of quota. When they do, every scorer abstains and
   runs end as INSUFFICIENT EVIDENCE: honest, but not useful. Next: the local GGUF model server
   (M10) as the first choice, with the hosted chain as fallback.
-- **Fine-tuning data misses some score levels** (Section 5), and training is not done yet.
+- **Fine-tuning data misses nine score levels** (Section 5); we revised the coverage gate and
+  train on the non-accepted split. Training is not done yet.
   Retrieval queries q11–q20 are not done either.
 - **Data quality.** Many GitHub cards are idea lists, not products, and the snapshot is a single
   day's scrape, so the drift report flags freshness.

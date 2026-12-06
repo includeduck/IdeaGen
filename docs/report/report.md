@@ -419,5 +419,7 @@ at `115cb21` on 2 Dec. "Rendered" means real command output (also kept in
 
 <div class="shot"><img src="screenshots/09b-dashboard-eval-and-drift.png" alt=""><p>9, 10. The M13 dashboard: latest evaluation with the retrieval result, verdict vs labels, replay and drift; history; recent runs.</p></div>
 
+<div class="shot"><img src="screenshots/10-finetune-comparison.png" alt=""><p>10. The fine-tuning comparison: base, fine-tuned and hosted models scored on the 60 human-reviewed rows (<code>eval/results/m10t_compare/summary.md</code> on GitHub).</p></div>
+
 **Still to add:** the interface (profile, Discover results, verdict card, challenge, what-if
 version 2, INSUFFICIENT EVIDENCE).

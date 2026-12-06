@@ -20,10 +20,7 @@ Each image needs a one-line caption, as in report Appendix A. Images go in
 | `08a-ui-start.png` | The web interface's start page, signed out |
 | `09a-trace-and-replay.png` | The trace of `run_8d5a82d49e80` and its identical replay (rendered output) |
 | `09b-dashboard-eval-and-drift.png` | M13 dashboard: latest evaluation (retrieval, verdict vs labels, replay, drift), history and recent runs |
-
-## Not a screenshot
-
-The fine-tuning comparison (base, fine-tuned and hosted) is a results table, not a screenshot: report Section 5, from `eval/results/m10t_compare/summary.md`.
+| `10-finetune-comparison.png` | Fine-tuning comparison: `eval/results/m10t_compare/summary.md` on GitHub (`main`), base vs fine-tuned vs hosted on 60 human-reviewed rows (taken 6 Dec 2026) |
 
 ## Still needed
 

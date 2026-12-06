@@ -1,0 +1,11 @@
+{
+ "method": "compare_models@1",
+ "evaluation_sha256": "6585630eaeec63b88e212c0b4c5c61d07af0e98794f4b860629494da42bd0a35",
+ "name": "base",
+ "kind": "openai",
+ "url": "http://localhost:8083",
+ "revision": "d7efb072e7724d25048a4fda0a3e10b04bdef5d06b1403a1c93bd9f1240a63c8",
+ "server_models": [
+  "ideagen-scorer"
+ ]
+}

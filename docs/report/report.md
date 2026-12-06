@@ -4,9 +4,9 @@ CS4032 Software Construction and Development, semester project report
 
 Muhammad Wasay Tariq (24I-3071) · Rayyan Hasan (24I-3000) · repository: https://github.com/includeduck/IdeaGen
 
-Status of this draft (2 Dec 2026). Sections marked **[pending]** need data that people must still
-provide: verdict labels, retrieval queries q11–q20 and the fine-tuning run. Sections 3 and 5 were
-drafted by Wasay from Rayyan's code and need his confirmation.
+Status of this draft (6 Dec 2026). Sections marked **[pending]** need data that people must still
+provide: retrieval queries q11–q20. Sections 3 and 5 were drafted by Wasay from Rayyan's code and
+need his confirmation.
 
 ## 1. Summary and changes from the given architecture
 
@@ -19,8 +19,10 @@ The system is the one described in the brief: 14 modules, each a container on Ku
 over HTTP with shared Pydantic contracts (`schemas/`, `schemas@v1`, exported as JSON Schema and
 checked in CI). We changed the following:
 
-- **No local scoring model yet.** M10 scores through a free hosted model chain behind M5; the
-  llama.cpp/GGUF server and the fine-tuned model are not done (Sections 5 and 9).
+- **The fine-tuned model is trained and evaluated, but not deployed.** M10's llama.cpp server is
+  built and was used for the comparison, but the cluster still scores through the free hosted chain
+  behind M5. Deploying needs the GGUF published, which both members have not yet agreed to
+  (Sections 5 and 9).
 - **Dashboard is a page, not Grafana.** M13 serves `/dashboard` and Prometheus `/metrics`, which the
   guide allows as a cut.
 - **Three sources**, not five: Hacker News, GitHub and YC. Product Hunt and Reddit need keys we
@@ -206,10 +208,60 @@ exclusion) but not coverage. The consequence is stated, not hidden: a model trai
 only learn the levels it sees, so it will under-use these nine levels too. The comparison
 (below) measures that.
 
-**Training and comparison [pending].** The plan is QLoRA on Qwen3-1.7B (1–3B, as the brief
-requires; the Qwen family scored best in our comparison), converted to GGUF and served by M10's
-llama.cpp container. Settings, loss, the base / fine-tuned / hosted table and one case where
-fine-tuning did not help go here once the run is done. We report no numbers we did not measure.
+**Training (done, 6 Dec).** QLoRA on **Qwen2.5-1.5B-Instruct** (Apache-2.0, revision `989aa79`).
+It is a 1–3B model, as the brief requires, and from the Qwen family, which scored best in our
+comparison. We chose it over Qwen3-1.7B because Qwen3's thinking mode gets in the way of JSON-only
+replies.
+- **Notebook:** `jobs/finetune/train_qlora.ipynb`, using PEFT with TRL `SFTTrainer` on a Colab T4.
+  The full record is in `docs/evidence/finetune/`.
+- **Settings:** 4-bit nf4 base; LoRA r 16, alpha 32, dropout 0.05 on the attention and MLP
+  projections; 3 epochs; learning rate 2e-4, cosine schedule, 5% warmup; effective batch 8; seed 4032.
+- **What the loss counts:** only the reply, on exactly M10's prompt.
+- **Loss:** validation loss went 0.660 → **0.628** → 0.633 by epoch, while training loss kept
+  falling to 0.375. So epoch 3 began to overfit, and the run kept the **epoch-2** model.
+- **Output check before export:** 12 of 12 held-out replies passed M10's checks.
+- **Export:** merged into the base model and converted to a q8_0 GGUF (1,647 MB) with llama.cpp
+  `b5350`, the version M10 serves.
+- **GGUF fixes:** making the export work on Colab needed two fixes (#51). One stopped the converter
+  from silently writing the wrong rope base (10,000 instead of 1,000,000). The GGUF is now checked
+  after conversion.
+- **Weights:** not in git and not published. A release needs both members' agreement, which we
+  have not given.
+
+**Comparison (done).** `jobs/finetune/compare_models.py` scored the 60 hand-checked evaluation rows
+with three models. Each got M10's prompt, checks and retry; the hosted chain also got M10's
+next-model try. The local models ran in M10's production container: llama.cpp `b5350`, 2 threads,
+2 CPUs. Results and per-row output are in `eval/results/m10t_compare/`.
+
+| | Base Qwen2.5-1.5B | Fine-tuned | Hosted (Gemini lite, M5) |
+|---|---|---|---|
+| Valid reply, first try | 87% | **100%** | 67% |
+| Valid after M10's retries | 87% | **100%** | 75% |
+| Cited ids that were supplied | 98% | **100%** | **100%** |
+| MAE vs human score | 2.12 | 1.40 | **0.94** |
+| Within one point | 31% | 57% | **78%** |
+| Mean score (human 2.00) | 2.94 | 1.50 | **2.03** |
+| Seconds per score, mean / p95 | 93 / 165 | 84 / 98 | **7.6 / 13.7** |
+| Cost per score | $0 | $0 | $0 (free tier) |
+
+On the 39 rows all three scored validly, MAE was base 2.21, fine-tuned 1.49 and hosted 1.00.
+
+- **Fine-tuning helped.** It is the only model that always gave a valid, cited score. It cut the
+  base model's error by a third and nearly doubled within-one, mostly on demand_pain (MAE
+  3.25 → 1.0), differentiation (2.56 → 1.4) and feasibility (1.57 → 0.8).
+- **It is not as accurate as the hosted model,** and on M10's 2-CPU pod it is about 11 times
+  slower. So the design M10 already has is the right one: the local model first, because it
+  always answers, with hosted as the fallback.
+- **Where fine-tuning did not help: it learned the drafts' harshness.**
+  - The fine-tuned model gave **0 on 31 of 60 rows**; the humans gave 0 on 9.
+  - On competition it gave 0 on 9 of 10 rows, so its competition MAE got worse (2.1 → 2.4). That
+    is a level with no training example at all, so it most likely carried over the 0s that
+    dominate other dimensions' drafts.
+  - Example, row 13 (an industrial-robot idea): the human score is 2, and the base model said 2.
+    The fine-tuned model said 0 with the reason "no direct competitors", which on this rubric
+    should score high.
+  - This is the coverage gap (above) showing up as predicted. More hand-checked data at the
+    missing levels is the fix.
 
 ## 6. AgenticOps results (M13)
 
@@ -300,11 +352,15 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
 ## 9. Known limits and next steps
 
 - **The model.** The free hosted models run out of quota. When they do, every scorer abstains and
-  runs end as INSUFFICIENT EVIDENCE: honest, but not useful. Next: the local GGUF model server
-  (M10) as the first choice, with the hosted chain as fallback.
-- **Fine-tuning data misses nine score levels** (Section 5); we revised the coverage gate and
-  train on the non-accepted split. Training is not done yet.
-  Retrieval queries q11–q20 are not done either.
+  runs end as INSUFFICIENT EVIDENCE: honest, but not useful. The fine-tuned model always answers
+  validly (Section 5), so serving it first in M10 would fix this. That needs the GGUF published
+  (both members' agreement), then `model.txt` set and a redeploy. On M10's 2-CPU pod it takes about
+  90 s a score, against 8 s hosted.
+- **The fine-tuned model is too harsh.** It gives 0 three times as often as the humans, and it
+  scores competition worst of all. This is the coverage gap: nine score levels were missing from
+  the training data, which were AI drafts, so it learned their harshness (Section 5). Next:
+  hand-check more rows at the missing levels and retrain.
+- **Retrieval queries q11–q20** are not done.
 - **Data quality.** Many GitHub cards are idea lists, not products, and the snapshot is a single
   day's scrape, so the drift report flags freshness.
 - **M12's claim check** (Rayyan's branch) is looser than M3's local rule. They must agree before it
@@ -359,4 +415,4 @@ at `115cb21` on 2 Dec. "Rendered" means real command output (also kept in
 <div class="shot"><img src="screenshots/09b-dashboard-eval-and-drift.png" alt=""><p>9, 10. The M13 dashboard: latest evaluation with the retrieval result, verdict vs labels, replay and drift; history; recent runs.</p></div>
 
 **Still to add:** the interface (profile, Discover results, verdict card, challenge, what-if
-version 2, INSUFFICIENT EVIDENCE) and the fine-tuning comparison.
+version 2, INSUFFICIENT EVIDENCE).

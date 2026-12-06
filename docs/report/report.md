@@ -378,8 +378,8 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
 
 ## 10. Contribution
 
-From `git log` and GitHub on `main` at `bd3c701` (6 Dec). Hours must come from the
-members themselves.
+From `git log` and GitHub on `main` at `bd3c701` (6 Dec). Hours and signatures must come
+from the members themselves; the table is final only once both have signed.
 
 | Area | Muhammad Wasay Tariq (24I-3071) | Rayyan Hasan (24I-3000) |
 |---|---|---|
@@ -388,6 +388,7 @@ members themselves.
 | Pull requests authored (merged) | 27: #1, #2, #21–#23, #25–#27, #29–#39, #41–#45, #47, #49, #51 | 8: #24, #28, #40, #46, #48, #50, #52, #53 |
 | Pull requests approved | 8: all of Rayyan's | 26: all of Wasay's into `main` (#22 went into a branch) |
 | Approximate hours | *(Wasay)* | *(Rayyan)* |
+| Signature | *(Wasay to sign)* | *(Rayyan to sign)* |
 
 ## Appendix A. Screenshots
 

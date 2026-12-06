@@ -416,6 +416,24 @@ at `115cb21` on 2 Dec. "Rendered" means real command output (also kept in
 
 <div class="shot"><img src="screenshots/08a-ui-start.png" alt=""><p>8. The web interface's start page (signed out).</p></div>
 
+<div class="shot"><img src="screenshots/08b-profile.png" alt=""><p>8. The student profile: skills, hours, weeks, team size, compute, goal and interests; feasibility and learning are scored against it.</p></div>
+
+<div class="shot"><img src="screenshots/08c-discover-approval.png" alt=""><p>8. Discover on "tools for small construction firms": gaps from the knowledge base, ideas from the Ideator, the Skeptic's objections checked by the critic, then a pause for approval before about 36 more model calls.</p></div>
+
+<div class="shot"><img src="screenshots/08c-discover.png" alt=""><p>8. The same Discover run after approval: each surviving idea is assessed by the six scorers and given a verdict.</p></div>
+
+<div class="shot"><img src="screenshots/08c-discover-results.png" alt=""><p>8. Discover's three ideas in the idea history: two PIVOT (65 and 53 / 100) and one INSUFFICIENT EVIDENCE.</p></div>
+
+<div class="shot"><img src="screenshots/08d-verdict-card.png" alt=""><p>8. A verdict card: NO-GO decided by the risk gate (GDPR and anti-discrimination blockers), with all six dimensions scored and cited.</p></div>
+
+<div class="shot"><img src="screenshots/08e-challenge.png" alt=""><p>8. Challenging a claim: the competition score was challenged and defended, because its cited evidence supports the claim.</p></div>
+
+<div class="shot"><img src="screenshots/08f-whatif-v2.png" alt=""><p>8. What-if version 2 of the NO-GO idea (consent, human review, no automatic ranking): the risk gate now passes, but the duplicate and evidence gates fail. Created through the what-if API with a custom change; the UI shows what-if buttons only when one score change could reach GO.</p></div>
+
+<div class="shot"><img src="screenshots/08f-whatif-v2-versions.png" alt=""><p>8. The idea's versions page: version 1 and the what-if version 2, each with its own verdict.</p></div>
+
+<div class="shot"><img src="screenshots/08g-insufficient-evidence.png" alt=""><p>8. INSUFFICIENT EVIDENCE: the hosted model's differentiation replies cited no evidence even after a retry and the next model, so the system declines to score and lists what is missing.</p></div>
+
 <div class="shot"><img src="screenshots/09a-trace-and-replay.png" alt=""><p>9. The trace of <code>run_8d5a82d49e80</code> and its identical replay from the trace (real output, rendered).</p></div>
 
 <div class="shot"><img src="screenshots/09b-dashboard-eval-and-drift.png" alt=""><p>9, 10. The M13 dashboard: latest evaluation with the retrieval result, verdict vs labels, replay and drift; history; recent runs.</p></div>

@@ -1,0 +1,368 @@
+{
+ "runs": {
+  "base": {
+   "method": "compare_models@1",
+   "evaluation_sha256": "6585630eaeec63b88e212c0b4c5c61d07af0e98794f4b860629494da42bd0a35",
+   "name": "base",
+   "kind": "openai",
+   "url": "http://localhost:8083",
+   "revision": "d7efb072e7724d25048a4fda0a3e10b04bdef5d06b1403a1c93bd9f1240a63c8",
+   "server_models": [
+    "ideagen-scorer"
+   ]
+  },
+  "finetuned": {
+   "method": "compare_models@1",
+   "evaluation_sha256": "6585630eaeec63b88e212c0b4c5c61d07af0e98794f4b860629494da42bd0a35",
+   "name": "finetuned",
+   "kind": "openai",
+   "url": "http://localhost:8082",
+   "revision": "8b914dd8d70dd65da39b548fa3ea453277602a93ba5b1f3b95f4fc2921e6ee39",
+   "server_models": [
+    "ideagen-scorer"
+   ]
+  },
+  "hosted": {
+   "method": "compare_models@1",
+   "evaluation_sha256": "6585630eaeec63b88e212c0b4c5c61d07af0e98794f4b860629494da42bd0a35",
+   "name": "hosted",
+   "kind": "m5",
+   "url": "http://localhost:18080",
+   "revision": "M5 chain gemini-flash-lite-latest > gemini-3.5-flash-lite > gemini-3.1-flash-lite, 2026-12-06",
+   "server_models": null
+  }
+ },
+ "rows": 60,
+ "human_mean_score": 2.0,
+ "models": {
+  "base": {
+   "rows": 60,
+   "valid_json_first_reply": 0.883,
+   "valid_first_reply": 0.867,
+   "valid_after_retries": 0.867,
+   "real_evidence_id_share": 0.979,
+   "scored": 52,
+   "mae": 2.115,
+   "within_one": 0.308,
+   "mean_score": 2.94,
+   "seconds_per_score_mean": 93.13,
+   "seconds_per_score_p95": 165.281,
+   "cost_usd_per_score": 0.0
+  },
+  "finetuned": {
+   "rows": 60,
+   "valid_json_first_reply": 1.0,
+   "valid_first_reply": 1.0,
+   "valid_after_retries": 1.0,
+   "real_evidence_id_share": 1.0,
+   "scored": 60,
+   "mae": 1.4,
+   "within_one": 0.567,
+   "mean_score": 1.5,
+   "seconds_per_score_mean": 84.08,
+   "seconds_per_score_p95": 98.125,
+   "cost_usd_per_score": 0.0
+  },
+  "hosted": {
+   "rows": 60,
+   "valid_json_first_reply": 1.0,
+   "valid_first_reply": 0.667,
+   "valid_after_retries": 0.75,
+   "real_evidence_id_share": 1.0,
+   "scored": 45,
+   "mae": 0.944,
+   "within_one": 0.778,
+   "mean_score": 2.03,
+   "seconds_per_score_mean": 7.64,
+   "seconds_per_score_p95": 13.672,
+   "cost_usd_per_score": 0.0
+  }
+ },
+ "common": {
+  "rows": 39,
+  "mae": {
+   "base": 2.205,
+   "finetuned": 1.487,
+   "hosted": 1.0
+  },
+  "within_one": {
+   "base": 0.308,
+   "finetuned": 0.538,
+   "hosted": 0.744
+  }
+ },
+ "by_dimension": {
+  "competition": {
+   "base": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 1.0,
+    "valid_after_retries": 1.0,
+    "real_evidence_id_share": 1.0,
+    "scored": 10,
+    "mae": 2.1,
+    "within_one": 0.3,
+    "mean_score": 0.7,
+    "seconds_per_score_mean": 88.42,
+    "seconds_per_score_p95": 104.141,
+    "cost_usd_per_score": 0.0
+   },
+   "finetuned": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 1.0,
+    "valid_after_retries": 1.0,
+    "real_evidence_id_share": 1.0,
+    "scored": 10,
+    "mae": 2.4,
+    "within_one": 0.1,
+    "mean_score": 0.2,
+    "seconds_per_score_mean": 87.81,
+    "seconds_per_score_p95": 101.25,
+    "cost_usd_per_score": 0.0
+   },
+   "hosted": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 0.7,
+    "valid_after_retries": 0.8,
+    "real_evidence_id_share": 1.0,
+    "scored": 8,
+    "mae": 1.312,
+    "within_one": 0.5,
+    "mean_score": 3.56,
+    "seconds_per_score_mean": 6.26,
+    "seconds_per_score_p95": 13.281,
+    "cost_usd_per_score": 0.0
+   }
+  },
+  "demand_pain": {
+   "base": {
+    "rows": 10,
+    "valid_json_first_reply": 0.8,
+    "valid_first_reply": 0.8,
+    "valid_after_retries": 0.8,
+    "real_evidence_id_share": 1.0,
+    "scored": 8,
+    "mae": 3.25,
+    "within_one": 0.0,
+    "mean_score": 4.12,
+    "seconds_per_score_mean": 102.32,
+    "seconds_per_score_p95": 172.797,
+    "cost_usd_per_score": 0.0
+   },
+   "finetuned": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 1.0,
+    "valid_after_retries": 1.0,
+    "real_evidence_id_share": 1.0,
+    "scored": 10,
+    "mae": 1.0,
+    "within_one": 0.6,
+    "mean_score": 0.0,
+    "seconds_per_score_mean": 88.66,
+    "seconds_per_score_p95": 104.938,
+    "cost_usd_per_score": 0.0
+   },
+   "hosted": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 0.9,
+    "valid_after_retries": 0.9,
+    "real_evidence_id_share": 1.0,
+    "scored": 9,
+    "mae": 0.889,
+    "within_one": 0.889,
+    "mean_score": 1.33,
+    "seconds_per_score_mean": 5.85,
+    "seconds_per_score_p95": 13.343,
+    "cost_usd_per_score": 0.0
+   }
+  },
+  "differentiation": {
+   "base": {
+    "rows": 10,
+    "valid_json_first_reply": 0.9,
+    "valid_first_reply": 0.9,
+    "valid_after_retries": 0.9,
+    "real_evidence_id_share": 1.0,
+    "scored": 9,
+    "mae": 2.556,
+    "within_one": 0.222,
+    "mean_score": 3.11,
+    "seconds_per_score_mean": 93.97,
+    "seconds_per_score_p95": 165.281,
+    "cost_usd_per_score": 0.0
+   },
+   "finetuned": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 1.0,
+    "valid_after_retries": 1.0,
+    "real_evidence_id_share": 1.0,
+    "scored": 10,
+    "mae": 1.4,
+    "within_one": 0.5,
+    "mean_score": 0.3,
+    "seconds_per_score_mean": 87.72,
+    "seconds_per_score_p95": 98.125,
+    "cost_usd_per_score": 0.0
+   },
+   "hosted": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 0.6,
+    "valid_after_retries": 0.7,
+    "real_evidence_id_share": 1.0,
+    "scored": 7,
+    "mae": 0.714,
+    "within_one": 0.857,
+    "mean_score": 0.14,
+    "seconds_per_score_mean": 7.62,
+    "seconds_per_score_p95": 13.422,
+    "cost_usd_per_score": 0.0
+   }
+  },
+  "feasibility": {
+   "base": {
+    "rows": 10,
+    "valid_json_first_reply": 0.7,
+    "valid_first_reply": 0.7,
+    "valid_after_retries": 0.7,
+    "real_evidence_id_share": 1.0,
+    "scored": 7,
+    "mae": 1.571,
+    "within_one": 0.571,
+    "mean_score": 2.86,
+    "seconds_per_score_mean": 104.37,
+    "seconds_per_score_p95": 167.219,
+    "cost_usd_per_score": 0.0
+   },
+   "finetuned": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 1.0,
+    "valid_after_retries": 1.0,
+    "real_evidence_id_share": 1.0,
+    "scored": 10,
+    "mae": 0.8,
+    "within_one": 1.0,
+    "mean_score": 1.9,
+    "seconds_per_score_mean": 83.26,
+    "seconds_per_score_p95": 95.891,
+    "cost_usd_per_score": 0.0
+   },
+   "hosted": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 0.7,
+    "valid_after_retries": 0.8,
+    "real_evidence_id_share": 1.0,
+    "scored": 8,
+    "mae": 0.688,
+    "within_one": 0.875,
+    "mean_score": 2.69,
+    "seconds_per_score_mean": 7.74,
+    "seconds_per_score_p95": 18.094,
+    "cost_usd_per_score": 0.0
+   }
+  },
+  "learning": {
+   "base": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 0.9,
+    "valid_after_retries": 0.9,
+    "real_evidence_id_share": 0.893,
+    "scored": 9,
+    "mae": 1.0,
+    "within_one": 0.667,
+    "mean_score": 2.78,
+    "seconds_per_score_mean": 91.13,
+    "seconds_per_score_p95": 119.0,
+    "cost_usd_per_score": 0.0
+   },
+   "finetuned": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 1.0,
+    "valid_after_retries": 1.0,
+    "real_evidence_id_share": 1.0,
+    "scored": 10,
+    "mae": 1.0,
+    "within_one": 0.8,
+    "mean_score": 2.2,
+    "seconds_per_score_mean": 88.04,
+    "seconds_per_score_p95": 98.0,
+    "cost_usd_per_score": 0.0
+   },
+   "hosted": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 0.6,
+    "valid_after_retries": 0.6,
+    "real_evidence_id_share": 1.0,
+    "scored": 6,
+    "mae": 1.083,
+    "within_one": 0.667,
+    "mean_score": 0.92,
+    "seconds_per_score_mean": 9.87,
+    "seconds_per_score_p95": 18.078,
+    "cost_usd_per_score": 0.0
+   }
+  },
+  "risk": {
+   "base": {
+    "rows": 10,
+    "valid_json_first_reply": 0.9,
+    "valid_first_reply": 0.9,
+    "valid_after_retries": 0.9,
+    "real_evidence_id_share": 1.0,
+    "scored": 9,
+    "mae": 2.222,
+    "within_one": 0.111,
+    "mean_score": 4.44,
+    "seconds_per_score_mean": 78.56,
+    "seconds_per_score_p95": 161.984,
+    "cost_usd_per_score": 0.0
+   },
+   "finetuned": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 1.0,
+    "valid_after_retries": 1.0,
+    "real_evidence_id_share": 1.0,
+    "scored": 10,
+    "mae": 1.8,
+    "within_one": 0.4,
+    "mean_score": 4.4,
+    "seconds_per_score_mean": 69.0,
+    "seconds_per_score_p95": 86.359,
+    "cost_usd_per_score": 0.0
+   },
+   "hosted": {
+    "rows": 10,
+    "valid_json_first_reply": 1.0,
+    "valid_first_reply": 0.5,
+    "valid_after_retries": 0.7,
+    "real_evidence_id_share": 1.0,
+    "scored": 7,
+    "mae": 1.0,
+    "within_one": 0.857,
+    "mean_score": 3.29,
+    "seconds_per_score_mean": 8.48,
+    "seconds_per_score_p95": 13.594,
+    "cost_usd_per_score": 0.0
+   }
+  }
+ },
+ "adverse_example": {
+  "index": 13,
+  "dimension": "competition",
+  "gold": 2.0,
+  "idea": "Ultra\nPractical, general-purpose robots for repetitive industrial tasks",
+  "base": "2: Several strong direct competitors exist; their reach or quality leaves only a narrow opening. The evidence shows that there are multiple direct competitors in the market, and the gap between them and the target segment is small or unverified. The features of Ultra are not as advanced as the competitors, and the target segment is not as underserved as the competitors. However, the evidence also shows that there are few credible direct competitors for the same core job and target users, and the gap between Ultra and the competitors is not large.",
+  "fine_tuned": "0: The provided evidence contains no direct competitors for ultra-practical general-purpose robots for repetitive industrial tasks."
+ }
+}

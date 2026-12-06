@@ -63,7 +63,7 @@ export function ProfilePage() {
         <div className="form-grid">
           <div>
             <label htmlFor="hours">Hours per week</label>
-            <input id="hours" type="number" min="0.1" max="168" step="0.5" value={profile.hours_per_week}
+            <input id="hours" type="number" min="0.5" max="168" step="0.5" value={profile.hours_per_week}
               onChange={(event) => update('hours_per_week', Number(event.target.value))} required />
           </div>
           <div>

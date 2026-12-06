@@ -387,8 +387,8 @@ from the members themselves; the table is final only once both have signed.
 | Commits on `main` (non-merge) | 75 | 31 |
 | Pull requests authored (merged) | 27: #1, #2, #21–#23, #25–#27, #29–#39, #41–#45, #47, #49, #51 | 8: #24, #28, #40, #46, #48, #50, #52, #53 |
 | Pull requests approved | 8: all of Rayyan's | 26: all of Wasay's into `main` (#22 went into a branch) |
-| Approximate hours | *(Wasay)* | *(Rayyan)* |
-| Signature | *(Wasay to sign)* | *(Rayyan to sign)* |
+| Approximate hours | ≈ 60 (3 pm to 2–3 am on 1–4 and 6 Dec; 4–5 on Sat 5 Dec) | ≈ 60 (3 pm to 2–3 am on 1–4 and 6 Dec; 4–5 on Sat 5 Dec) |
+| Signature | Muhammad Wasay Tariq, 6 Dec 2026 | Rayyan Hasan, 6 Dec 2026 |
 
 ## Appendix A. Screenshots
 

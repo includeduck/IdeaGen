@@ -57,6 +57,22 @@ python -m jobs.finetune.prepare_dataset data/finetune/reviewed.jsonl `
 
 The command validates at least 300 examples, all six dimensions and integer score levels 0–5 for each dimension, at least 60 human-attributed checked rows, nonempty schema-shaped targets, supplied evidence IDs, and snapshot membership. It writes `train.jsonl`, `validation.jsonl`, `evaluation.jsonl`, and a manifest with snapshot/source hashes, counts, idea IDs, and overlap checks. Human-checked ideas are held out from train/validation, including their unchecked rows; Section 10 ideas are excluded from every M10 partition. Training artifacts later consume only `train.jsonl`; the human-checked `evaluation.jsonl` is for evaluation, never training.
 
+## Comparing base, fine-tuned and hosted models
+
+`compare_models.py` scores the 60 human-reviewed `evaluation.jsonl` rows with each model. Each model gets M10's prompt (stored in the rows), M10's reply checks and retry, and, for the hosted chain, M10's extra try on the next model. It writes one resumable `<name>.jsonl` per model, plus `summary.json` and `summary.md`. The summary gives the valid-JSON rate, the valid-reply rate, the share of cited ids that were supplied, MAE and within-one against the human scores, latency and cost per score, and MAE by dimension. It also picks an adverse example where the fine-tuned model did worse than the base model.
+
+Serve each GGUF with the llama.cpp server M10 uses (`server-b5350`): the base model (for example the official Qwen2.5-1.5B-Instruct q8_0 GGUF) on one port and the fine-tuned one on another. Port-forward M5 for the hosted model (`kubectl -n idea-validator port-forward svc/tools 18080:8000`), then run:
+
+```bash
+python -m jobs.finetune.compare_models data/finetune/prepared/evaluation.jsonl \
+  --model base=openai:http://localhost:8081 \
+  --model finetuned=openai:http://localhost:8082 \
+  --model hosted=m5:http://localhost:18080 \
+  --output-dir eval/results/m10t_compare
+```
+
+Servers that need a model name (Ollama) take it as `openai:<url>?model=<name>`. `--limit N` runs a quick check on the first N rows.
+
 ## Safety and data handling
 
 - The KB source records came from public sources; recheck source attribution and applicable terms before redistributing labeled derivatives. Do not add private data.

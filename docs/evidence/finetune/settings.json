@@ -1,0 +1,115 @@
+{
+ "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "base_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+ "base_license": "apache-2.0",
+ "authorized_to_publish": false,
+ "repo_commit": "8cd2e9b505e1a96f9cee4eb3ba83f35f623dd929",
+ "method": "QLoRA (4-bit nf4 base, LoRA adapters), loss on the assistant reply only",
+ "trainer": "trl.SFTTrainer",
+ "trl_version": "1.18.2",
+ "lora": {
+  "r": 16,
+  "alpha": 32,
+  "dropout": 0.05,
+  "targets": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj",
+   "gate_proj",
+   "up_proj",
+   "down_proj"
+  ]
+ },
+ "training": {
+  "epochs": 3,
+  "learning_rate": 0.0002,
+  "batch": 1,
+  "grad_accum": 8,
+  "effective_batch": 8,
+  "scheduler": "cosine, 5% warmup",
+  "max_len": 2304,
+  "seed": 4032,
+  "fp16": true
+ },
+ "data": {
+  "train": 201,
+  "validation": 59,
+  "evaluation": 60
+ },
+ "data_manifest_counts": {
+  "train": 201,
+  "validation": 59,
+  "evaluation": 60
+ },
+ "eval_loss_by_epoch": [
+  0.6602,
+  0.6277,
+  0.6326
+ ],
+ "train_loss_last": 0.3752,
+ "smoke_gate": {
+  "valid": 12,
+  "rows": 12,
+  "need": 9,
+  "results": [
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok",
+   "ok"
+  ]
+ },
+ "checkpoints": {
+  "dir": "/content/drive/MyDrive/ideagen-m10t/checkpoints",
+  "resumed_from": null
+ },
+ "gguf": {
+  "file": "ideagen-scorer-q8_0.gguf",
+  "type": "q8_0",
+  "mb": 1647,
+  "sha256": "8b914dd8d70dd65da39b548fa3ea453277602a93ba5b1f3b95f4fc2921e6ee39",
+  "llama_cpp": "b5350"
+ },
+ "runtime": {
+  "platform": "colab",
+  "python": "3.13.16",
+  "gpu": "Tesla T4",
+  "gpu_memory_gb": 15.6,
+  "cuda": "13.0",
+  "versions": {
+   "torch": "2.14.1+cu130",
+   "transformers": "5.24.0",
+   "tokenizers": "0.23.3",
+   "huggingface-hub": "2.4.0",
+   "peft": "0.22.0",
+   "accelerate": "1.16.0",
+   "bitsandbytes": "0.50.2",
+   "datasets": "5.2.0",
+   "trl": "1.18.2"
+  }
+ },
+ "convert_env": {
+  "llama_cpp": "b5350",
+  "virtualenv": "21.15.12",
+  "torch": "2.9.1",
+  "transformers": "4.57.6",
+  "numpy": "2.5.5",
+  "sentencepiece": "0.2.1",
+  "protobuf": "5.29.6"
+ },
+ "gguf_check": {
+  "arch": "qwen2",
+  "rope": 1000000.0,
+  "eos": 151645,
+  "pre": "qwen2",
+  "template": true
+ }
+}

@@ -4,9 +4,8 @@ CS4032 Software Construction and Development, semester project report
 
 Muhammad Wasay Tariq (24I-3071) · Rayyan Hasan (24I-3000) · repository: https://github.com/includeduck/IdeaGen
 
-Status of this draft (6 Dec 2026). Sections marked **[pending]** need data that people must still
-provide: retrieval queries q11–q20. Sections 3 and 5 were drafted by Wasay from Rayyan's code and
-need his confirmation.
+Status: final draft, 6 Dec 2026. Sections 3 and 5 were drafted by Wasay from Rayyan's code and
+reviewed by him.
 
 ## 1. Summary and changes from the given architecture
 
@@ -48,7 +47,7 @@ scouts and calls the hosted model. Postgres and Redis accept connections only fr
 | M7 | Niche clustering, monthly series, rising/flat/falling/saturated, gap list | Wasay |
 | M8 | Ideator, Gap Analyst and Skeptic; debate of up to 3 rounds in M3 | Wasay |
 | M9, M10 | Four parallel scorers with computed features; rubric scoring with validate, retry, abstain | Wasay |
-| M10t | Dataset validation, idea-grouped split, tuning-set leakage guard | Rayyan |
+| M10t | Dataset validation, idea-grouped split, tuning-set leakage guard, label drafting and review tools, the Colab training run (Rayyan); training notebook and the model comparison (Wasay) | both |
 | M11 | Gates, weighted score, thresholds, confidence, sensitivity, what-if | Rayyan |
 | M12 | Claim check, input rail, budget check | Rayyan |
 | M13 | Traces, metrics, replay, nightly evaluation Job, drift, dashboard | Wasay |
@@ -148,19 +147,22 @@ website being up.
 are fused with reciprocal rank fusion. The top 30 are then reranked by a MiniLM cross-encoder.
 Filters cover source, niche and date.
 
-**Retrieval results** on 10 hand-written queries, with 78 relevance labels pooled from all methods
-(DDR 0002):
+**Retrieval results** on 20 hand-written queries, with 124 relevance labels pooled from the top
+10 of all four methods (DDR 0002). Claude drafted the labels. Wasay checked q11–q20 and moved one card; q01–q10 still await a human
+check, so these figures are preliminary. Measured on 6 Dec on the cluster's KB, which nightly collection
+had grown to 2,632 cards:
 
 | Method | recall@5 | MRR@10 | hit@1 |
 |---|---|---|---|
-| Vector only | 0.320 | 0.717 | 0.50 |
-| Keyword only | 0.277 | 0.570 | 0.40 |
-| Hybrid (RRF) | 0.490 | 0.783 | 0.60 |
-| **Hybrid + rerank** | **0.563** | **0.833** | **0.70** |
+| Vector only | 0.430 | 0.707 | 0.55 |
+| Keyword only | 0.308 | 0.658 | 0.55 |
+| Hybrid (RRF) | 0.537 | 0.797 | 0.65 |
+| **Hybrid + rerank** | **0.637** | **0.900** | **0.85** |
 
-The nightly evaluation repeats this through the live service and matched the baseline exactly.
-**[pending]** The brief needs 20 queries: q11–q20 and a human check of the AI-drafted labels are
-still open.
+The order is the same as on the first 10 queries (hybrid + rerank 0.563 / 0.833 / 0.70), so the
+rerank step earns its cost. Labels only cover cards some method retrieved, so absolute recall is
+optimistic; the comparison between methods is what counts. The nightly evaluation repeats this
+through the live service against `eval/retrieval/baseline.json`.
 
 **Niches (M7).** Clustering the embedded cards gives 30 named niches: 18 flat, 5 saturated, 5
 falling and 2 rising. Each has a monthly series and a gap score (complaints relative to products)
@@ -340,10 +342,13 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
 ## 8. Engineering process
 
 - **Branches and reviews.** `main` is protected: pull requests only, required checks, one
-  approval, and stale approvals dismissed. Of 14 merged pull requests, 13 went through the other
-  member's review; #22 merged into a feature branch without one. Reviews found real bugs: a destructive test-database
+  approval, and stale approvals dismissed. Of 35 merged pull requests, all 34 into `main` were
+  approved by the other member; #22 merged into a feature branch without one. Reviews found real bugs: a destructive test-database
   fixture (#29), the dollar budget never being counted (#30), and Discover continuing past its
-  budget (#31). Each fix came with a test that failed before it.
+  budget (#31). Each fix came with a test that failed before it. Reviews also shaped the
+  fine-tuning work: Rayyan's review of the training notebook (#47) required durable checkpoints, a
+  gate before publishing weights, pinned dependencies and M10's full reply check; his review of the
+  comparison script (#49) made resumed results bind to a run manifest.
 - **Contracts first.** Contracts were frozen on Day 1, so both members built against the same
   schemas, and the UI ran on mocks shaped by them.
 - **Behaviour tests.** Agent logic is tested with recorded model responses, so the tests run in
@@ -360,7 +365,8 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
   scores competition worst of all. This is the coverage gap: nine score levels were missing from
   the training data, which were AI drafts, so it learned their harshness (Section 5). Next:
   hand-check more rows at the missing levels and retrain.
-- **Retrieval queries q11–q20** are not done.
+- **Retrieval labels.** The labels for q01–q10 are Claude's drafts and still need a human check
+  (Section 4). The q11–q20 labels were checked.
 - **Data quality.** Many GitHub cards are idea lists, not products, and the snapshot is a single
   day's scrape, so the drift report flags freshness.
 - **M12's claim check** (Rayyan's branch) is looser than M3's local rule. They must agree before it
@@ -372,17 +378,17 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
 
 ## 10. Contribution
 
-From `git log` on `main` at `c580361` (`docs/evidence/day6/git-contribution-facts.md`). Hours and
-signatures must come from the members themselves.
+From `git log` and GitHub on `main` at `bd3c701` (6 Dec). Hours and signatures must come
+from the members themselves; the table is final only once both have signed.
 
 | Area | Muhammad Wasay Tariq (24I-3071) | Rayyan Hasan (24I-3000) |
 |---|---|---|
 | Modules owned | M1 gateway, M2, M3, M6/M6i, M7, M8, M9, M10 serving, M13, M14 Docker/k8s/Jenkins | M1 UI, M4, M5, M10t, M11, M12, M14 GitHub Actions |
-| Commits on `main` (non-merge) | 44 | 15 |
-| Pull requests authored | #1, #2, #21, #22, #23, #25, #26, #27, #29, #30, #31, #32 | #24, #28 |
-| Pull requests reviewed | #24, #28 | #1, #2, #21, #23, #25, #26, #27, #29, #30, #31, #32 |
-| Approximate hours | *(Wasay)* | *(Rayyan)* |
-| Signature | | |
+| Commits on `main` (non-merge) | 75 | 31 |
+| Pull requests authored (merged) | 27: #1, #2, #21–#23, #25–#27, #29–#39, #41–#45, #47, #49, #51 | 8: #24, #28, #40, #46, #48, #50, #52, #53 |
+| Pull requests approved | 8: all of Rayyan's | 26: all of Wasay's into `main` (#22 went into a branch) |
+| Approximate hours | ≈ 60 (3 pm to 2–3 am on 1–4 Dec; 4–5 on Sat 5 Dec; 3 pm to midnight on 6 Dec) | ≈ 60 (3 pm to 2–3 am on 1–4 Dec; 4–5 on Sat 5 Dec; 3 pm to midnight on 6 Dec) |
+| Signature | Muhammad Wasay Tariq, 6 Dec 2026 | Rayyan Hasan, 6 Dec 2026 |
 
 ## Appendix A. Screenshots
 
@@ -413,6 +419,8 @@ at `115cb21` on 2 Dec. "Rendered" means real command output (also kept in
 <div class="shot"><img src="screenshots/09a-trace-and-replay.png" alt=""><p>9. The trace of <code>run_8d5a82d49e80</code> and its identical replay from the trace (real output, rendered).</p></div>
 
 <div class="shot"><img src="screenshots/09b-dashboard-eval-and-drift.png" alt=""><p>9, 10. The M13 dashboard: latest evaluation with the retrieval result, verdict vs labels, replay and drift; history; recent runs.</p></div>
+
+<div class="shot"><img src="screenshots/10-finetune-comparison.png" alt=""><p>10. The fine-tuning comparison: base, fine-tuned and hosted models scored on the 60 human-reviewed rows (<code>eval/results/m10t_compare/summary.md</code> on GitHub).</p></div>
 
 **Still to add:** the interface (profile, Discover results, verdict card, challenge, what-if
 version 2, INSUFFICIENT EVIDENCE).

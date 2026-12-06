@@ -20,6 +20,7 @@ Each image needs a one-line caption, as in report Appendix A. Images go in
 | `08a-ui-start.png` | The web interface's start page, signed out |
 | `09a-trace-and-replay.png` | The trace of `run_8d5a82d49e80` and its identical replay (rendered output) |
 | `09b-dashboard-eval-and-drift.png` | M13 dashboard: latest evaluation (retrieval, verdict vs labels, replay, drift), history and recent runs |
+| `10-finetune-comparison.png` | Fine-tuning comparison: `eval/results/m10t_compare/summary.md` on GitHub (`main`), base vs fine-tuned vs hosted on 60 human-reviewed rows (taken 6 Dec 2026) |
 
 ## Still needed
 
@@ -28,4 +29,3 @@ Each image needs a one-line caption, as in report Appendix A. Images go in
 | 2 | The merge-conflict PR (if doing the planned one) | The `T_go` exercise in plan §6; or caption #29 as above | both |
 | 4 | (optional) build #13's console showing the rollback | http://localhost:8090/job/ideagen/13/console, the end of the log | Wasay |
 | 8 | Interface: profile, Discover results, verdict card, challenge, what-if version 2, INSUFFICIENT EVIDENCE | http://localhost:8081/, signed in. Real scores need a working model | Rayyan (UI owner) |
-| 10 | Fine-tuning comparison | Not run yet | Rayyan |

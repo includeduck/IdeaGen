@@ -1,7 +1,7 @@
 # Contribution table
 
 Facts from `git log` and GitHub on `main` at `bd3c701` (6 Dec 2026). The same table is in report
-Section 10. Hours and signatures come from the members themselves.
+Section 10. Hours come from the members themselves.
 
 | Area | Muhammad Wasay Tariq (24I-3071) | Rayyan Hasan (24I-3000) |
 |---|---|---|
@@ -13,4 +13,3 @@ Section 10. Hours and signatures come from the members themselves.
 | Pull requests approved | 8: all of Rayyan's | 26: all of Wasay's into `main` (#22 merged into a branch) |
 | Hand-checked fine-tuning labels | 30 rows (5 ideas) | 30 rows (5 ideas) |
 | Approximate hours | *(Wasay to fill)* | *(Rayyan to fill)* |
-| Signature | | |

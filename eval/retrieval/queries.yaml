@@ -6,7 +6,9 @@
 # asks) or not. Cards nobody retrieved cannot be labelled, so absolute recall is optimistic;
 # the comparison between methods is what matters. See docs/ai-usage-log.md for who judged.
 #
-# owner: wasay (q01-q20; q11-q20 added 6 Dec 2026, pooled at top 10 like q01-q10)
+# owner: wasay (q01-q10). q11-q20 were planned for rayyan; on 6 Dec 2026, with the deadline close,
+# Claude drafted their labels and wasay checked them (pooled at top 10 like q01-q10). Rayyan is
+# asked to confirm this change of owner on PR #55. q01-q10 labels still await a human check.
 version: 1
 queries:
 - id: q01

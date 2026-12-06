@@ -148,7 +148,8 @@ are fused with reciprocal rank fusion. The top 30 are then reranked by a MiniLM 
 Filters cover source, niche and date.
 
 **Retrieval results** on 20 hand-written queries, with 124 relevance labels pooled from the top
-10 of all four methods (DDR 0002). Claude drafted the labels; Wasay checked q11–q20 and moved one card. Measured on 6 Dec on the cluster's KB, which nightly collection
+10 of all four methods (DDR 0002). Claude drafted the labels. Wasay checked q11–q20 and moved one card; q01–q10 still await a human
+check, so these figures are preliminary. Measured on 6 Dec on the cluster's KB, which nightly collection
 had grown to 2,632 cards:
 
 | Method | recall@5 | MRR@10 | hit@1 |
@@ -364,6 +365,8 @@ peak + 30% (`docs/evidence/resource-measurements.md`). The KB is the example:
   scores competition worst of all. This is the coverage gap: nine score levels were missing from
   the training data, which were AI drafts, so it learned their harshness (Section 5). Next:
   hand-check more rows at the missing levels and retrain.
+- **Retrieval labels.** The labels for q01–q10 are Claude's drafts and still need a human check
+  (Section 4). The q11–q20 labels were checked.
 - **Data quality.** Many GitHub cards are idea lists, not products, and the snapshot is a single
   day's scrape, so the drift report flags freshness.
 - **M12's claim check** (Rayyan's branch) is looser than M3's local rule. They must agree before it

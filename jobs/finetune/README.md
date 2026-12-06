@@ -68,8 +68,13 @@ python -m jobs.finetune.compare_models data/finetune/prepared/evaluation.jsonl \
   --model base=openai:http://localhost:8081 \
   --model finetuned=openai:http://localhost:8082 \
   --model hosted=m5:http://localhost:18080 \
+  --revision base=<base GGUF sha256> \
+  --revision finetuned=<fine-tuned GGUF sha256> \
+  --revision hosted="<M5 model chain>, <date>" \
   --output-dir eval/results/m10t_compare
 ```
+
+`--revision` is required for every model. Each `<name>.jsonl` gets a `<name>.manifest.json` that records the evaluation file's SHA-256, the model spec, the revision, the model ids the server reports and the script's method version. A rerun resumes only when all of these match. Otherwise it stops and names what changed; `--fresh` discards that model's old results.
 
 Servers that need a model name (Ollama) take it as `openai:<url>?model=<name>`. `--limit N` runs a quick check on the first N rows.
 

@@ -7,16 +7,20 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 
 from jobs.finetune.compare_models import (
     Reply,
     Row,
+    StaleResultsError,
+    fingerprint,
     load_rows,
     m5_chat,
     metrics,
     openai_chat,
     run_model,
     score_row,
+    server_models,
     summarise,
     summary_markdown,
 )
@@ -129,11 +133,13 @@ def test_metrics_and_summary(tmp_path: Path) -> None:
     assert "Where fine-tuning did not help" in text and "| MAE vs human score | 0.0 | 2.0 |" in text
 
 
-def test_http_clients_and_resume(tmp_path: Path) -> None:
+def test_http_clients_and_resume_only_on_a_matching_manifest(tmp_path: Path) -> None:
     calls = 0
 
     def respond(request: httpx.Request) -> httpx.Response:
         nonlocal calls
+        if request.url.path == "/v1/models":
+            return httpx.Response(200, json={"data": [{"id": "/models/tuned.gguf"}]})
         calls += 1
         body = json.loads(request.content)
         if request.url.path == "/v1/chat/completions":
@@ -154,13 +160,41 @@ def test_http_clients_and_resume(tmp_path: Path) -> None:
         )
 
     client = httpx.Client(transport=httpx.MockTransport(respond))
-    rows = load_rows(write_rows(tmp_path, [3, 1]))
+    evaluation = write_rows(tmp_path, [3, 1])
+    rows = load_rows(evaluation)
+    models = server_models("openai", "http://llama", client)
+    assert models == ["/models/tuned.gguf"]
+    manifest = fingerprint(evaluation, "local", "openai", "http://llama", "sha-A", models)
     out = tmp_path / "out" / "local.jsonl"
-    first = run_model("local", openai_chat("http://llama", client), rows, out, next_model=False)
+    chat = openai_chat("http://llama", client)
+
+    def run(m: dict[str, Any], fresh: bool = False) -> list[dict[str, Any]]:
+        return run_model("local", chat, rows, out, next_model=False, manifest=m, fresh=fresh)
+
+    first = run(manifest)
     assert [r["score"] for r in first] == [3, 3] and calls == 2
-    again = run_model("local", openai_chat("http://llama", client), rows, out, next_model=False)
-    assert again == first and calls == 2  # resumed, no new calls
+    assert run(manifest) == first and calls == 2  # same run: resumed, no new calls
+
+    with pytest.raises(StaleResultsError, match="revision"):
+        run({**manifest, "revision": "sha-B"})  # another GGUF behind the same alias
+    write_rows(tmp_path, [3, 2])  # the evaluation file changed
+    changed = fingerprint(evaluation, "local", "openai", "http://llama", "sha-A", models)
+    with pytest.raises(StaleResultsError, match="evaluation_sha256"):
+        run(changed)
+    assert calls == 2  # nothing stale was mixed in
+    assert len(run(changed, fresh=True)) == 2 and calls == 4
+
+    out.with_suffix(".manifest.json").unlink()  # results without a manifest are not trusted
+    with pytest.raises(StaleResultsError):
+        run(changed)
+
+    hosted_manifest = fingerprint(evaluation, "hosted", "m5", "http://m5", "chain-x", None)
     hosted = run_model(
-        "hosted", m5_chat("http://m5", client), rows, tmp_path / "h.jsonl", next_model=True
+        "hosted",
+        m5_chat("http://m5", client),
+        rows,
+        tmp_path / "h.jsonl",
+        next_model=True,
+        manifest=hosted_manifest,
     )
     assert hosted[0]["cost_usd"] == 0.01 and hosted[0]["model"] == "lite"

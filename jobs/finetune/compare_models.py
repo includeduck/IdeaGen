@@ -12,7 +12,12 @@ Models are given as ``name=kind:url``:
   Servers that need a model name (Ollama) take it as ``openai:<url>?model=<name>``.
 - ``m5:<url>``: M5's ``/llm/chat`` (the hosted chain, e.g. port-forwarded). Cost as M5 reports.
 
-Results go to ``<output-dir>/<name>.jsonl`` (one line per row, resumable) and ``summary.json`` /
+Each model needs ``--revision name=<value>`` saying exactly what is behind the alias (for a GGUF,
+its SHA-256; for the hosted chain, the M5 model list and date). Results go to
+``<output-dir>/<name>.jsonl`` (one line per row) next to ``<name>.manifest.json``, which binds them
+to the evaluation file's SHA-256, the model spec, the revision, the model ids the server reports
+and this script's method version. A rerun resumes only when the manifest matches exactly;
+otherwise it stops (``--fresh`` discards that model's old results). Then ``summary.json`` /
 ``summary.md``: valid-JSON rate, valid-reply rate, real-evidence-ID share, MAE and within-one
 against the human-reviewed scores, latency and cost per score, by model and by dimension, plus an
 adverse example where the fine-tuned model did worse than the base model.
@@ -21,6 +26,7 @@ adverse example where the fine-tuned model did worse than the base model.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -44,6 +50,8 @@ RETRY = (
     "Reply again with one valid JSON object only, citing only the given ids."
 )
 LOCAL_MAX_TOKENS = 400
+METHOD = "compare_models@1"
+"""Bump when prompts, checks, retries or metrics change: old results then no longer resume."""
 
 
 @dataclass
@@ -208,17 +216,79 @@ def m5_chat(url: str, client: httpx.Client, timeout_s: float = 600.0) -> Chat:
     return chat
 
 
+def server_models(kind: str, url: str, client: httpx.Client) -> list[str] | None:
+    """The model ids an OpenAI-compatible server reports (llama.cpp: the GGUF it loaded)."""
+    if kind != "openai":
+        return None
+    base, _, served = url.partition("?model=")
+    try:
+        response = client.get(f"{base.rstrip('/')}/v1/models", timeout=30)
+        response.raise_for_status()
+        ids = sorted(str(item.get("id")) for item in response.json().get("data") or [])
+    except (httpx.HTTPError, ValueError, AttributeError) as exc:
+        raise SystemExit(f"cannot list the models at {base}: {exc}") from exc
+    return [i for i in ids if i == served] if served else ids
+
+
+def fingerprint(
+    evaluation: Path, name: str, kind: str, url: str, revision: str, models: list[str] | None
+) -> dict[str, Any]:
+    return {
+        "method": METHOD,
+        "evaluation_sha256": hashlib.sha256(evaluation.read_bytes()).hexdigest(),
+        "name": name,
+        "kind": kind,
+        "url": url,
+        "revision": revision,
+        "server_models": models,
+    }
+
+
+class StaleResultsError(Exception):
+    """Saved results were made with different data, model or method than this run."""
+
+
 def run_model(
-    name: str, chat: Chat, rows: list[Row], output: Path, *, next_model: bool
+    name: str,
+    chat: Chat,
+    rows: list[Row],
+    output: Path,
+    *,
+    next_model: bool,
+    manifest: dict[str, Any],
+    fresh: bool = False,
 ) -> list[dict[str, Any]]:
-    """Score every row not already in ``output`` (resumable); return all results in row order."""
+    """Score every row not already in ``output``; return all results in row order.
+
+    Saved results are reused only when ``<name>.manifest.json`` equals ``manifest``; otherwise
+    this raises :class:`StaleResultsError`, or with ``fresh`` deletes them and starts again."""
+    manifest_path = output.with_suffix(".manifest.json")
+    if fresh:
+        output.unlink(missing_ok=True)
+        manifest_path.unlink(missing_ok=True)
     done: dict[int, dict[str, Any]] = {}
     if output.exists():
+        saved = (
+            json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest_path.exists()
+            else None
+        )
+        if saved != manifest:
+            changed = sorted(
+                key
+                for key in set(manifest) | set(saved or {})
+                if (saved or {}).get(key) != manifest.get(key)
+            )
+            raise StaleResultsError(
+                f"{output} was made with a different run (changed: {', '.join(changed)}). "
+                "Use a new --output-dir, or --fresh to discard it."
+            )
         for line in output.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 item = json.loads(line)
                 done[item["index"]] = item
     output.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
     with output.open("a", encoding="utf-8", newline="\n") as stream:
         for count, row in enumerate(rows, 1):
             if row.index in done:
@@ -315,6 +385,17 @@ def summary_markdown(summary: dict[str, Any]) -> str:
         lines.append(
             f"| {label} | " + " | ".join("–" if c is None else f"{c}" for c in cells) + " |"
         )
+    runs = summary.get("runs") or {}
+    if runs:
+        first = next(iter(runs.values()))
+        lines += [
+            "",
+            f"Evaluation file SHA-256 `{first['evaluation_sha256'][:12]}`; {first['method']}.",
+        ]
+        lines += [
+            f"- **{n}**: {r['kind']} `{r['url']}`, revision `{r['revision']}`"
+            for n, r in runs.items()
+        ]
     common = summary["common"]
     lines += [
         "",
@@ -357,6 +438,7 @@ def summarise(
     *,
     base: str = "base",
     tuned: str = "finetuned",
+    manifests: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     names = list(results)
     by_index = {name: {item["index"]: item for item in results[name]} for name in names}
@@ -364,6 +446,7 @@ def summarise(
         row.index for row in rows if all(by_index[n].get(row.index, {}).get("valid") for n in names)
     ]
     summary: dict[str, Any] = {
+        "runs": manifests or {},
         "rows": len(rows),
         "human_mean_score": round(statistics.fmean(row.gold for row in rows), 2),
         "models": {name: metrics(results[name]) for name in names},
@@ -411,18 +494,41 @@ def main() -> int:
         required=True,
         help="name=openai:<url> or name=m5:<url>; repeat (e.g. base, finetuned, hosted)",
     )
+    parser.add_argument(
+        "--revision",
+        action="append",
+        default=[],
+        help="name=<what is behind it>, one per model: a GGUF's SHA-256, or the hosted chain",
+    )
     parser.add_argument("--output-dir", type=Path, default=Path("eval/results/m10t_compare"))
     parser.add_argument("--limit", type=int, help="only the first N rows (a quick check)")
+    parser.add_argument("--fresh", action="store_true", help="discard saved results first")
     args = parser.parse_args()
+    revisions = dict(item.partition("=")[::2] for item in args.revision)
+    missing = [name for name, _, _ in args.model if not revisions.get(name)]
+    if missing:
+        parser.error(f"--revision is required for every model; missing: {', '.join(missing)}")
     rows = load_rows(args.evaluation)[: args.limit]
-    results = {}
+    results, manifests = {}, {}
     with httpx.Client() as client:
         for name, kind, url in args.model:
-            chat = openai_chat(url, client) if kind == "openai" else m5_chat(url, client)
-            results[name] = run_model(
-                name, chat, rows, args.output_dir / f"{name}.jsonl", next_model=kind == "m5"
+            manifests[name] = fingerprint(
+                args.evaluation, name, kind, url, revisions[name], server_models(kind, url, client)
             )
-    summary = summarise(rows, results)
+            chat = openai_chat(url, client) if kind == "openai" else m5_chat(url, client)
+            try:
+                results[name] = run_model(
+                    name,
+                    chat,
+                    rows,
+                    args.output_dir / f"{name}.jsonl",
+                    next_model=kind == "m5",
+                    manifest=manifests[name],
+                    fresh=args.fresh,
+                )
+            except StaleResultsError as exc:
+                parser.error(str(exc))
+    summary = summarise(rows, results, manifests=manifests)
     (args.output_dir / "summary.json").write_text(
         json.dumps(summary, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
     )

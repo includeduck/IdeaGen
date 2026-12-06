@@ -1,6 +1,6 @@
-# Retrieval labels q11–q20: please check
+# Retrieval labels q11–q20: checked by Wasay (6 Dec 2026)
 
-Each query lists the cards marked **relevant** (the card is about what the query asks) and the **borderline** cards left out. Each card shows its summary, the start of its text (up to 450 characters) and its link. To change a label, say which card to move. Every other card in the pool was judged not relevant.
+Claude drafted these labels; Wasay checked them on 6 Dec 2026 and moved one card (q16, BuildStream). Each query lists the cards marked **relevant** (the card is about what the query asks) and the **borderline** cards left out. Each card shows its summary, the start of its text (up to 450 characters) and its link. Every other card in the pool was judged not relevant.
 
 ## q11: screening job candidates and automating hiring for recruiters
 
@@ -196,7 +196,9 @@ Each query lists the cards marked **relevant** (the card is about what the query
 
 ## q16: managing construction projects and job sites
 
-### Relevant (5)
+> **Wasay's change:** BuildStream moved from relevant to borderline (recruitment and payroll for temporary workers, not project or job-site management).
+
+### Relevant (4)
 
 - **SmartSite** (yc, `card_2ac827c487515775`)  
   Smartsite is a hardware device to protect workers from health risks…  
@@ -214,12 +216,8 @@ Each query lists the cards marked **relevant** (the card is about what the query
   Project management platform for Field Infrastructure.  
   > Project management platform for Field Infrastructure. Sytex automates infrastructure projects. Teams use it to plan how the work flows, run it in the field and automate it with AI. The operations team builds its own workflows: the stages, who does each one, the evidence every step needs and what happens once it's approved. Technicians check in on site and fill in the form on their phone, offline too, and AI reviews each photo and reading before t…  
   https://www.ycombinator.com/companies/sytex
-- **BuildStream** (yc, `card_a820757fb9dd5758`)  
-  Workforce solutions for the construction industry  
-  > Workforce solutions for the construction industry BuildStream makes recruitment and payroll easier than ever for busy construction projects looking to hire temporary workers. Clients get high quality, reliable workers in super quick time, while saving 35% on agency fees. Workers finding jobs through us get better pay, faster pay, and are able to choose from high quality, local jobs. Batch: Summer 2019  
-  https://www.ycombinator.com/companies/buildstream
 
-### Borderline, left out (2)
+### Borderline, left out (3)
 
 - **Trayd** (yc, `card_10fc94f7d8284085`)  
   A construction payroll and compliance platform built for specialty…  
@@ -229,6 +227,10 @@ Each query lists the cards marked **relevant** (the card is about what the query
   Better Microsoft Project.  
   > Better Microsoft Project. Gantto was conceived to fill one obvious gap in our weekly management routine. Each week we would collect status information based upon what was really happening inside the organization and then update our project models to reflect and digest the changes. Then we would spend tedious hours manually creating presentations based upon the same underlying project data that we had already updated. After a long search for a goo…  
   https://www.ycombinator.com/companies/gantto
+- **BuildStream** (yc, `card_a820757fb9dd5758`)  
+  Workforce solutions for the construction industry  
+  > Workforce solutions for the construction industry BuildStream makes recruitment and payroll easier than ever for busy construction projects looking to hire temporary workers. Clients get high quality, reliable workers in super quick time, while saving 35% on agency fees. Workers finding jobs through us get better pay, faster pay, and are able to choose from high quality, local jobs. Batch: Summer 2019  
+  https://www.ycombinator.com/companies/buildstream
 
 ## q17: AI that reviews and drafts legal contracts
 

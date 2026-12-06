@@ -138,7 +138,7 @@ queries:
   - card_d70add22c1c37dca
   - card_f4282ccfa13b0de1
   - card_ffb20df18f34f276
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026
 - id: q12
   query: automating insurance claims and underwriting
   relevant:
@@ -150,13 +150,13 @@ queries:
   - card_bc28de3bc61710bc
   - card_dfb6a3cde36c4355
   - card_e53cc59c9107380a
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026
 - id: q13
   query: measuring and reducing carbon emissions for companies
   relevant:
   - card_44d2d28325a14967
   - card_7dd79aa4a294d83b
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026
 - id: q14
   query: finding security vulnerabilities in code or cloud infrastructure
   relevant:
@@ -166,13 +166,13 @@ queries:
   - card_648052f014ed596a
   - card_a41da27782e67039
   - card_f5df72998b35f2d8
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026
 - id: q15
   query: software for landlords and property management
   relevant:
   - card_1db5f3f74c8cad46
   - card_f4e88083f71be950
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026
 - id: q16
   query: managing construction projects and job sites
   relevant:
@@ -180,8 +180,7 @@ queries:
   - card_3ff13b3417ddc629
   - card_7af3aa28f3b2b586
   - card_932fe608c97590fa
-  - card_a820757fb9dd5758
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026
 - id: q17
   query: AI that reviews and drafts legal contracts
   relevant:
@@ -189,14 +188,14 @@ queries:
   - card_40956e52a8da6434
   - card_b36689d888e71289
   - card_b6509713a1f4c766
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026
 - id: q18
   query: tools that help online stores sell more
   relevant:
   - card_303a8a119660fc01
   - card_9bd6a2ee61cda787
   - card_e4b479ff7e52255e
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026
 - id: q19
   query: editing videos and creating content for social media creators
   relevant:
@@ -205,7 +204,7 @@ queries:
   - card_94a82121a9c6b4e0
   - card_a1b5457012ee3f1a
   - card_cd8e73db98d41ad1
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026
 - id: q20
   query: learning a new language with conversation practice
   relevant:
@@ -213,4 +212,4 @@ queries:
   - card_64fb58950ce6e365
   - card_b68434802678ba02
   - card_d937cdaa68122cfd
-  labelled_by: claude (AI); human check pending
+  labelled_by: claude (AI); checked by wasay 6 Dec 2026

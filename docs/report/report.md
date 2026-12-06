@@ -147,16 +147,16 @@ website being up.
 are fused with reciprocal rank fusion. The top 30 are then reranked by a MiniLM cross-encoder.
 Filters cover source, niche and date.
 
-**Retrieval results** on 20 hand-written queries, with 125 relevance labels pooled from the top
-10 of all four methods (DDR 0002). Measured on 6 Dec on the cluster's KB, which nightly collection
+**Retrieval results** on 20 hand-written queries, with 124 relevance labels pooled from the top
+10 of all four methods (DDR 0002). Claude drafted the labels; Wasay checked q11–q20 and moved one card. Measured on 6 Dec on the cluster's KB, which nightly collection
 had grown to 2,632 cards:
 
 | Method | recall@5 | MRR@10 | hit@1 |
 |---|---|---|---|
-| Vector only | 0.437 | 0.732 | 0.60 |
-| Keyword only | 0.306 | 0.658 | 0.55 |
-| Hybrid (RRF) | 0.545 | 0.797 | 0.65 |
-| **Hybrid + rerank** | **0.639** | **0.900** | **0.85** |
+| Vector only | 0.430 | 0.707 | 0.55 |
+| Keyword only | 0.308 | 0.658 | 0.55 |
+| Hybrid (RRF) | 0.537 | 0.797 | 0.65 |
+| **Hybrid + rerank** | **0.637** | **0.900** | **0.85** |
 
 The order is the same as on the first 10 queries (hybrid + rerank 0.563 / 0.833 / 0.70), so the
 rerank step earns its cost. Labels only cover cards some method retrieved, so absolute recall is

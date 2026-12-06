@@ -24,12 +24,12 @@ Each image needs a one-line caption, as in report Appendix A. Images go in
 | `08b-profile.png` | The student profile: skills, hours, weeks, team size, compute, goal and interests; feasibility and learning are scored against it. (taken 6 Dec 2026, test account) |
 | `08c-discover-approval.png` | Discover on "tools for small construction firms": gaps from the knowledge base, ideas from the Ideator, the Skeptic's objections checked by the critic, then a pause for approval before about 36 more model calls. (taken 6 Dec 2026, test account) |
 | `08c-discover.png` | The same Discover run after approval: each surviving idea is assessed by the six scorers and given a verdict. (taken 6 Dec 2026, test account) |
-| `08c-discover-results.png` | Discover's three ideas in the idea history: two PIVOT (65 and 53 / 100) and one INSUFFICIENT EVIDENCE. (taken 6 Dec 2026, test account) |
-| `08d-verdict-card.png` | A verdict card: NO-GO decided by the risk gate (GDPR and anti-discrimination blockers), with all six dimensions scored and cited. (taken 6 Dec 2026, test account) |
+| `08c-discover-results.png` | Discover's three ideas in the idea history: two PIVOT (65 and 53 / 100) and one INSUFFICIENT EVIDENCE. Taken before the cluster's verdict rules were updated to `verdict_config@v2`. (taken 6 Dec 2026, test account) |
+| `08d-verdict-card.png` | A verdict card: NO-GO decided by the risk gate (GDPR and anti-discrimination blockers); the duplicate gate also fails (too close to Talentropy.ai). All six dimensions scored and cited. (taken 6 Dec 2026, test account) |
 | `08e-challenge.png` | Challenging a claim: the competition score was challenged and defended, because its cited evidence supports the claim. (taken 6 Dec 2026, test account) |
-| `08f-whatif-v2.png` | What-if version 2 of the NO-GO idea (consent, human review, no automatic ranking): the risk gate now passes, but the duplicate and evidence gates fail. Created through the what-if API with a custom change; the UI shows what-if buttons only when one score change could reach GO. (taken 6 Dec 2026, test account) |
+| `08f-whatif-v2.png` | What-if version 2 of the NO-GO idea (consent, human review, no automatic ranking): the risk gate now passes, but the duplicate gate still decides NO-GO. Created through the what-if API with a custom change; the UI shows what-if buttons only when one score change could reach GO. (taken 6 Dec 2026, test account) |
 | `08f-whatif-v2-versions.png` | The idea's versions page: version 1 and the what-if version 2, each with its own verdict. (taken 6 Dec 2026, test account) |
-| `08g-insufficient-evidence.png` | INSUFFICIENT EVIDENCE: the hosted model's differentiation replies cited no evidence even after a retry and the next model, so the system declines to score and lists what is missing. (taken 6 Dec 2026, test account) |
+| `08g-insufficient-evidence.png` | INSUFFICIENT EVIDENCE: the hosted model's risk replies cited no evidence even after a retry and the next model, so the system declines to score and lists what is missing. (taken 6 Dec 2026, test account) |
 
 ## Still needed
 
